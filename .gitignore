@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+dist-ssr/
+
+# Local & editor files
+.DS_Store
+*.local
+*.log
+npm-debug.log*
+.vscode/
+.idea/

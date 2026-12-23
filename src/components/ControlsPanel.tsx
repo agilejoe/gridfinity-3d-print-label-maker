@@ -1,0 +1,737 @@
+import { useState } from 'react';
+import {
+  BinSizePreset,
+  FontChoice,
+  HardwareIcon,
+  LabelConfig,
+  LayoutMode,
+  MountStyle,
+  ReliefStyle,
+} from '../types';
+import { FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
+import { IconPicker } from './IconPicker';
+import {
+  Layers,
+  Wrench,
+  Type,
+  Palette,
+  Sliders,
+  ChevronDown,
+  ChevronRight,
+  HelpCircle,
+  X,
+} from 'lucide-react';
+
+interface ControlsPanelProps {
+  config: LabelConfig;
+  effectivePrimaryFontSize: number;
+  effectiveSecondaryFontSize: number;
+  onChange: (patch: Partial<LabelConfig>) => void;
+  onColorChange: (key: keyof LabelConfig['colors'], value: string) => void;
+  onSelectIcon: (icon: HardwareIcon) => void;
+}
+
+type TabId = 'type' | 'hardware' | 'label';
+
+function SliderField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit = 'mm',
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  onChange: (val: number) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-zinc-400">{label}</span>
+        <span className="font-mono text-[11px] font-medium text-zinc-200">
+          {value.toFixed(step < 0.1 ? 2 : 1)} {unit}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="h-1.5 w-full cursor-pointer rounded-full bg-zinc-800"
+      />
+    </div>
+  );
+}
+
+function ColorRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-zinc-400">{label}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] uppercase text-zinc-400">{value}</span>
+          <input
+            type="color"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="h-6 w-8 rounded bg-transparent"
+          />
+        </div>
+      </div>
+      <div className="flex gap-1.5">
+        {FILAMENT_SWATCHES.map((swatch) => (
+          <button
+            key={swatch.hex}
+            onClick={() => onChange(swatch.hex)}
+            title={swatch.name}
+            style={{ backgroundColor: swatch.hex }}
+            className={`h-5 flex-1 rounded-md border transition ${
+              value.toLowerCase() === swatch.hex.toLowerCase()
+                ? 'scale-105 border-amber-400 ring-1 ring-amber-400/60'
+                : 'border-white/15 hover:scale-105'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ControlsPanel({
+  config,
+  effectivePrimaryFontSize,
+  effectiveSecondaryFontSize,
+  onChange,
+  onColorChange,
+  onSelectIcon,
+}: ControlsPanelProps) {
+  const [activeTab, setActiveTab] = useState<TabId>('type');
+  const [dimensionsOpen, setDimensionsOpen] = useState(false);
+  const [fontHelpOpen, setFontHelpOpen] = useState(false);
+
+  const mountOptions: { id: MountStyle; title: string; desc: string }[] = [
+    { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Top/bottom rails' },
+    { id: 'flat', title: 'Flat Plate', desc: 'Tape or glue-on' },
+    { id: 'angled', title: 'Angled', desc: 'Tilted wedge face' },
+  ];
+
+  const reliefOptions: { id: ReliefStyle; title: string; desc: string }[] = [
+    { id: 'inlay', title: 'Flush Inlay', desc: 'Best for AMS 3MF' },
+    { id: 'embossed', title: 'Embossed', desc: 'Raised / swap layer' },
+    { id: 'debossed', title: 'Debossed', desc: 'Recessed groove' },
+  ];
+
+  const layoutOptions: { id: LayoutMode; title: string }[] = [
+    { id: 'icon-left', title: 'Icon Left' },
+    { id: 'icon-right', title: 'Icon Right' },
+    { id: 'stacked', title: 'Stacked' },
+    { id: 'text-only', title: 'Text Only' },
+  ];
+
+  const fontOptions: { id: FontChoice; label: string }[] = [
+    { id: 'atkinson_bold', label: 'Atkinson Hyperlegible Bold' },
+    { id: 'b612_bold', label: 'B612 Bold (Cockpit)' },
+    { id: 'barlow_condensed_bold', label: 'Barlow Condensed Bold (1U Fit)' },
+  ];
+
+  const handleSizePreset = (presetId: BinSizePreset) => {
+    if (presetId === 'custom') {
+      onChange({ binPreset: 'custom' });
+      return;
+    }
+    const preset = SIZE_PRESETS.find((p) => p.id === presetId);
+    if (preset) {
+      onChange({
+        binPreset: preset.id,
+        width: preset.width,
+        height: preset.height,
+      });
+    }
+  };
+
+  return (
+    <aside className="flex h-full w-full flex-col border-r border-zinc-800 bg-zinc-900/95 lg:w-[390px] lg:shrink-0">
+      {/* Three core tabs */}
+      <div className="grid grid-cols-3 border-b border-zinc-800 bg-zinc-950/60 p-1.5">
+        <button
+          onClick={() => setActiveTab('type')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+            activeTab === 'type'
+              ? 'bg-zinc-800 text-amber-400 shadow-sm'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          1. Type
+        </button>
+        <button
+          onClick={() => setActiveTab('hardware')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+            activeTab === 'hardware'
+              ? 'bg-zinc-800 text-amber-400 shadow-sm'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Wrench className="h-3.5 w-3.5" />
+          2. Hardware
+        </button>
+        <button
+          onClick={() => setActiveTab('label')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+            activeTab === 'label'
+              ? 'bg-zinc-800 text-amber-400 shadow-sm'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Type className="h-3.5 w-3.5" />
+          3. Label
+        </button>
+      </div>
+
+      {/* Tab Body */}
+      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        {activeTab === 'type' && (
+          <>
+            {/* Mounting Profile */}
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Mounting Style
+              </h3>
+              <div className="grid grid-cols-3 gap-2">
+                {mountOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => onChange({ mountStyle: opt.id })}
+                    className={`rounded-xl border p-2.5 text-left transition ${
+                      config.mountStyle === opt.id
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-200'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{opt.title}</div>
+                    <div className="mt-0.5 text-[10px] text-zinc-500">{opt.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Text & Icon Relief Style */}
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Print / Relief Style
+              </h3>
+              <div className="grid grid-cols-3 gap-2">
+                {reliefOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => onChange({ reliefStyle: opt.id })}
+                    className={`rounded-xl border p-2.5 text-left transition ${
+                      config.reliefStyle === opt.id
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-200'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{opt.title}</div>
+                    <div className="mt-0.5 text-[10px] text-zinc-500">{opt.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Gridfinity Bin Size Preset */}
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Bin Width Preset
+              </h3>
+              <div className="grid grid-cols-5 gap-1.5">
+                {SIZE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    onClick={() => handleSizePreset(preset.id)}
+                    title={preset.description}
+                    className={`rounded-lg border py-2 text-center transition ${
+                      config.binPreset === preset.id
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{preset.label}</div>
+                    <div className="text-[9px] text-zinc-500">{preset.width}mm</div>
+                  </button>
+                ))}
+                <button
+                  onClick={() => handleSizePreset('custom')}
+                  className={`rounded-lg border py-2 text-center transition ${
+                    config.binPreset === 'custom'
+                      ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                      : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">Custom</div>
+                  <div className="text-[9px] text-zinc-500">mm</div>
+                </button>
+              </div>
+            </section>
+
+            {/* Dimensions (collapsible, collapsed by default) */}
+            <section className="rounded-xl border border-zinc-800/80 bg-zinc-950/40">
+              <button
+                type="button"
+                onClick={() => setDimensionsOpen((prev) => !prev)}
+                aria-expanded={dimensionsOpen}
+                className="flex w-full items-center justify-between px-3.5 py-3 text-left transition hover:bg-zinc-900/50 rounded-xl"
+              >
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <Sliders className="h-3.5 w-3.5" />
+                  Dimensions &amp; Geometry
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] text-zinc-500">
+                    {config.width}×{config.height}×{config.baseThickness.toFixed(1)}mm
+                  </span>
+                  {dimensionsOpen ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
+                  )}
+                </span>
+              </button>
+
+              {dimensionsOpen && (
+                <div className="space-y-3 border-t border-zinc-800/70 p-3.5 pt-3">
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs">
+                  <span className="text-zinc-400">Width (mm)</span>
+                  <input
+                    type="number"
+                    min={12}
+                    max={220}
+                    step={0.5}
+                    value={config.width}
+                    onChange={(e) =>
+                      onChange({
+                        width: Math.max(12, parseFloat(e.target.value) || 36),
+                        binPreset: 'custom',
+                      })
+                    }
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1 text-xs">
+                  <span className="text-zinc-400">Height (mm)</span>
+                  <input
+                    type="number"
+                    min={6}
+                    max={60}
+                    step={0.5}
+                    value={config.height}
+                    onChange={(e) =>
+                      onChange({
+                        height: Math.max(6, parseFloat(e.target.value) || 12),
+                        binPreset: 'custom',
+                      })
+                    }
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <SliderField
+                label="Base Thickness"
+                value={config.baseThickness}
+                min={1.0}
+                max={5.0}
+                step={0.2}
+                onChange={(baseThickness) => onChange({ baseThickness })}
+              />
+              <SliderField
+                label={config.reliefStyle === 'inlay' ? 'Inlay Depth' : 'Relief Depth'}
+                value={config.reliefDepth}
+                min={0.2}
+                max={1.6}
+                step={0.1}
+                onChange={(reliefDepth) => onChange({ reliefDepth })}
+              />
+              <SliderField
+                label="Corner Radius"
+                value={config.cornerRadius}
+                min={0}
+                max={4.0}
+                step={0.2}
+                onChange={(cornerRadius) => onChange({ cornerRadius })}
+              />
+
+              {config.mountStyle === 'slide-tab' && (
+                <div className="space-y-2.5 border-t border-zinc-800/80 pt-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-400/90">
+                    Slide-in Rail Settings
+                  </div>
+                  <SliderField
+                    label="Rail Lip Height"
+                    value={config.tabLipDepth}
+                    min={0.6}
+                    max={2.4}
+                    step={0.1}
+                    onChange={(tabLipDepth) => onChange({ tabLipDepth })}
+                  />
+                  <SliderField
+                    label="Flange Thickness"
+                    value={config.tabLipThickness}
+                    min={0.4}
+                    max={1.6}
+                    step={0.2}
+                    onChange={(tabLipThickness) => onChange({ tabLipThickness })}
+                  />
+                </div>
+              )}
+
+              {config.mountStyle === 'angled' && (
+                <div className="space-y-2 border-t border-zinc-800/80 pt-2.5">
+                  <SliderField
+                    label="Wedge Tilt Angle"
+                    value={config.wedgeAngle}
+                    min={2}
+                    max={18}
+                    step={1}
+                    unit="°"
+                    onChange={(wedgeAngle) => onChange({ wedgeAngle })}
+                  />
+                </div>
+              )}
+
+              {/* Border toggle */}
+              <div className="space-y-2 border-t border-zinc-800/80 pt-2.5">
+                <label className="flex cursor-pointer items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-300">Show Border Frame</span>
+                  <input
+                    type="checkbox"
+                    checked={config.showBorder}
+                    onChange={(e) => onChange({ showBorder: e.target.checked })}
+                    className="h-4 w-4 rounded accent-amber-500"
+                  />
+                </label>
+                {config.showBorder && (
+                  <SliderField
+                    label="Border Width"
+                    value={config.borderWidth}
+                    min={0.4}
+                    max={2.0}
+                    step={0.1}
+                    onChange={(borderWidth) => onChange({ borderWidth })}
+                  />
+                )}
+              </div>
+
+              {/* Nozzle size */}
+              <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5">
+                <span className="text-xs text-zinc-400">Printer Nozzle</span>
+                <div className="flex gap-1">
+                  {[0.2, 0.4, 0.6].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => onChange({ nozzleDiameter: n })}
+                      className={`rounded-md px-2 py-1 font-mono text-[11px] font-medium transition ${
+                        config.nozzleDiameter === n
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                      }`}
+                    >
+                      {n}mm
+                    </button>
+                  ))}
+                </div>
+              </div>
+                </div>
+              )}
+            </section>
+
+            {/* Filament Colors */}
+            <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <Palette className="h-3.5 w-3.5" />
+                Filament Colors (3MF AMS)
+              </div>
+              <ColorRow
+                label="Base Plate"
+                value={config.colors.base}
+                onChange={(hex) => onColorChange('base', hex)}
+              />
+              <ColorRow
+                label="Text"
+                value={config.colors.text}
+                onChange={(hex) => onColorChange('text', hex)}
+              />
+              <ColorRow
+                label="Hardware Icon"
+                value={config.colors.icon}
+                onChange={(hex) => onColorChange('icon', hex)}
+              />
+              {config.showBorder && (
+                <ColorRow
+                  label="Border"
+                  value={config.colors.border}
+                  onChange={(hex) => onColorChange('border', hex)}
+                />
+              )}
+            </section>
+          </>
+        )}
+
+        {activeTab === 'hardware' && (
+          <>
+            <section className="space-y-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Choose Hardware / Icon
+              </h3>
+              <IconPicker
+                selectedId={config.iconId}
+                customSvg={config.customSvg}
+                customSvgName={config.customSvgName}
+                onSelectIcon={onSelectIcon}
+                onSelectNone={() => onChange({ iconId: 'none' })}
+                onUploadCustomSvg={(svgMarkup, fileName) =>
+                  onChange({
+                    iconId: 'custom',
+                    customSvg: svgMarkup,
+                    customSvgName: fileName,
+                    layoutMode: config.layoutMode === 'text-only' ? 'icon-left' : config.layoutMode,
+                  })
+                }
+              />
+            </section>
+
+            <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
+              <SliderField
+                label="Icon Scale"
+                value={config.iconScale}
+                min={0.5}
+                max={1.25}
+                step={0.05}
+                unit="×"
+                onChange={(iconScale) => onChange({ iconScale })}
+              />
+              <div className="space-y-2 border-t border-zinc-800/80 pt-2.5">
+                <label className="flex cursor-pointer items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-300">
+                    Show ISO / DIN / Subtitle Line
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={config.showStandardCode}
+                    onChange={(e) => onChange({ showStandardCode: e.target.checked })}
+                    className="h-4 w-4 rounded accent-amber-500"
+                  />
+                </label>
+                {config.showStandardCode && (
+                  <input
+                    type="text"
+                    value={config.secondaryText}
+                    onChange={(e) => onChange({ secondaryText: e.target.value })}
+                    placeholder="e.g., DIN 912 / ISO 4762"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
+                  />
+                )}
+              </div>
+              <p className="text-[11px] leading-relaxed text-zinc-500">
+                Built-in silhouettes are drawn with bold solid geometry so details stay crisp when
+                printed with a {config.nozzleDiameter} mm nozzle.
+              </p>
+            </section>
+          </>
+        )}
+
+        {activeTab === 'label' && (
+          <>
+            <section className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Primary Label Text
+                </label>
+                <input
+                  type="text"
+                  value={config.primaryText}
+                  onChange={(e) => onChange({ primaryText: e.target.value })}
+                  placeholder="e.g., M3x12"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-base font-bold tracking-wide text-white placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                />
+                <p className="text-[10px] text-zinc-500">
+                  Characters like × are cleanly rendered as &quot;x&quot; for solid 3D extrusion.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Secondary Line (DIN / Specs)
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-400">
+                    <input
+                      type="checkbox"
+                      checked={config.showStandardCode}
+                      onChange={(e) => onChange({ showStandardCode: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-amber-500"
+                    />
+                    Show
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={config.secondaryText}
+                  disabled={!config.showStandardCode}
+                  onChange={(e) => onChange({ secondaryText: e.target.value })}
+                  placeholder="e.g., DIN 912 · SS304"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none disabled:opacity-40"
+                />
+              </div>
+            </section>
+
+            {/* Layout Mode */}
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Layout
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {layoutOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => onChange({ layoutMode: opt.id })}
+                    className={`rounded-lg border py-2 text-xs font-medium transition ${
+                      config.layoutMode === opt.id
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                    }`}
+                  >
+                    {opt.title}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Typography */}
+            <section className="relative space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-zinc-400">Font (0.4 mm Optimized)</span>
+                  <button
+                    type="button"
+                    onClick={() => setFontHelpOpen((prev) => !prev)}
+                    aria-expanded={fontHelpOpen}
+                    aria-label="Why only these fonts?"
+                    title="Why only these fonts?"
+                    className={`rounded-full p-0.5 transition ${
+                      fontHelpOpen
+                        ? 'text-amber-400'
+                        : 'text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200'
+                    }`}
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {fontHelpOpen && (
+                  <div className="relative rounded-lg border border-amber-500/30 bg-zinc-900 p-3 text-[11px] leading-relaxed text-zinc-300 shadow-lg">
+                    <button
+                      type="button"
+                      onClick={() => setFontHelpOpen(false)}
+                      aria-label="Close font help"
+                      className="absolute right-2 top-2 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                    <p className="pr-4 font-semibold text-amber-300">
+                      Why is this font list curated?
+                    </p>
+                    <p className="mt-1 text-zinc-400">
+                      Decorative and serif fonts have thin strokes and tight gaps that break up or
+                      blob together on a <span className="font-mono text-zinc-200">0.4 mm</span>{' '}
+                      nozzle. These three bold sans-serifs keep uniform stroke widths and wide open
+                      counters so small Gridfinity labels stay readable:
+                    </p>
+                    <ul className="mt-1.5 space-y-1 text-zinc-400">
+                      <li>
+                        <span className="font-medium text-zinc-200">Atkinson Hyperlegible:</span>{' '}
+                        Open apertures &amp; distinct <span className="font-mono">0/O</span>,{' '}
+                        <span className="font-mono">1/I</span>, <span className="font-mono">6/9</span>.
+                      </li>
+                      <li>
+                        <span className="font-medium text-zinc-200">B612 Bold:</span> Designed for
+                        Airbus cockpit displays at small sizes.
+                      </li>
+                      <li>
+                        <span className="font-medium text-zinc-200">Barlow Condensed:</span> Fits
+                        longer names on 1U (36 mm) labels without shrinking height.
+                      </li>
+                    </ul>
+                    <p className="mt-1.5 border-t border-zinc-800 pt-1.5 text-[10px] text-zinc-500">
+                      Slicer tip: enable <strong className="text-zinc-300">Arachne</strong> wall
+                      generator in Bambu Studio / OrcaSlicer / PrusaSlicer for sharpest corners.
+                    </p>
+                  </div>
+                )}
+
+                <select
+                  value={config.fontChoice}
+                  onChange={(e) => onChange({ fontChoice: e.target.value as FontChoice })}
+                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                >
+                  {fontOptions.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between pt-1">
+                <span className="text-xs font-medium text-zinc-300">Auto-Fit Text Inside Label</span>
+                <input
+                  type="checkbox"
+                  checked={config.autoFitText}
+                  onChange={(e) => onChange({ autoFitText: e.target.checked })}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+
+              <SliderField
+                label={`Primary Size${config.autoFitText && effectivePrimaryFontSize < config.fontSize ? ` (fit: ${effectivePrimaryFontSize.toFixed(1)}mm)` : ''}`}
+                value={config.fontSize}
+                min={2.0}
+                max={9.0}
+                step={0.1}
+                onChange={(fontSize) => onChange({ fontSize })}
+              />
+
+              {config.showStandardCode && (
+                <SliderField
+                  label={`Subtitle Size${config.autoFitText && effectiveSecondaryFontSize < config.secondaryFontSize ? ` (fit: ${effectiveSecondaryFontSize.toFixed(1)}mm)` : ''}`}
+                  value={config.secondaryFontSize}
+                  min={1.4}
+                  max={4.5}
+                  step={0.1}
+                  onChange={(secondaryFontSize) => onChange({ secondaryFontSize })}
+                />
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

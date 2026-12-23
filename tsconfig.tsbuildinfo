@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/controlspanel.tsx","./src/components/iconpicker.tsx","./src/components/labelviewport.tsx","./src/data/icons.ts","./src/data/presets.ts","./src/lib/export.ts","./src/lib/geometry.ts","./src/lib/printability.ts"],"version":"5.9.3"}
