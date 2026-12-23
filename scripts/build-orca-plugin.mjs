@@ -11,7 +11,81 @@ if (!fs.existsSync(htmlPath)) {
   process.exit(1);
 }
 
-const htmlRaw = fs.readFileSync(htmlPath, 'utf8');
+let htmlRaw = fs.readFileSync(htmlPath, 'utf8');
+
+/**
+ * OrcaSlicer 2.5+ injects unlayered global WebView styles (e.g. `button { background: #009688; }`).
+ * In the CSS Cascade, ANY unlayered rule automatically overrides Tailwind v4's `@layer utilities`.
+ * Unwrapping `@layer ... { ... }` inside the single-file Orca bundle elevates class selectors
+ * (0,1,0) back above OrcaSlicer's element selectors (0,0,1).
+ */
+function unwrapCssLayers(css) {
+  // Drop layer order declarations like `@layer theme, base, components, utilities;`
+  let out = css.replace(/@layer\s+[^{;]+;/g, '');
+  let result = '';
+  let i = 0;
+
+  while (i < out.length) {
+    const idx = out.indexOf('@layer ', i);
+    if (idx === -1) {
+      result += out.slice(i);
+      break;
+    }
+    const braceStart = out.indexOf('{', idx);
+    if (braceStart === -1) {
+      result += out.slice(i);
+      break;
+    }
+    // Check there's no semicolon before braceStart
+    const semi = out.indexOf(';', idx);
+    if (semi !== -1 && semi < braceStart) {
+      result += out.slice(i, semi + 1);
+      i = semi + 1;
+      continue;
+    }
+    result += out.slice(i, idx);
+    let depth = 0;
+    let j = braceStart;
+    while (j < out.length) {
+      if (out[j] === '{') depth++;
+      else if (out[j] === '}') {
+        depth--;
+        if (depth === 0) break;
+      }
+      j++;
+    }
+    if (depth === 0) {
+      const inner = out.slice(braceStart + 1, j);
+      result += unwrapCssLayers(inner);
+      i = j + 1;
+    } else {
+      result += out.slice(idx);
+      break;
+    }
+  }
+  return result;
+}
+
+let unwrappedCount = 0;
+htmlRaw = htmlRaw.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (full, attrs, css) => {
+  if (!css.includes('@layer')) return full;
+  unwrappedCount++;
+  return `<style${attrs}>${unwrapCssLayers(css)}</style>`;
+});
+if (unwrappedCount > 0) {
+  console.log(`Unwrapped @layer rules in ${unwrappedCount} inline <style> block(s) for OrcaSlicer WebView`);
+}
+
+// Guard against OrcaSlicer's injected unlayered `button` styles on buttons without explicit bg/border classes
+htmlRaw = htmlRaw.replace(
+  '</style>',
+  '\nhtml,body,#root{background-color:#09090b!important;color:#f4f4f5;}' +
+    '\nbutton{appearance:none;-webkit-appearance:none;}' +
+    '\nbutton:not([class*="bg-"]){background-color:transparent;}' +
+    '\nbutton:not([class*="border-"]){border-color:transparent;}' +
+    '\n</style>'
+);
+
 const htmlB64 = Buffer.from(htmlRaw, 'utf8').toString('base64');
 
 // Wrap base64 neatly so the generated Python file stays readable in editors/git

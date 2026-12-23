@@ -165,6 +165,19 @@ export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
     };
   }, []);
 
+  // Auto-frame camera when the label's overall width or height changes (e.g., 1U -> 2U -> 3U)
+  const prevSizeRef = useRef<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const { width, height } = label.dimensions;
+    const prev = prevSizeRef.current;
+    prevSizeRef.current = { w: width, h: height };
+    if (prev && (Math.abs(prev.w - width) > 0.5 || Math.abs(prev.h - height) > 0.5)) {
+      setCameraPreset('iso');
+    } else if (!prev) {
+      setCameraPreset('iso');
+    }
+  }, [label.dimensions.width, label.dimensions.height]);
+
   // Update meshes whenever generated label changes
   useEffect(() => {
     const group = groupRef.current;
