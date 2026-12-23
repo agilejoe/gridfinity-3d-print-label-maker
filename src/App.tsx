@@ -45,7 +45,7 @@ function loadInitialConfig(): LabelConfig {
 
 export function App() {
   const [config, setConfig] = useState<LabelConfig>(loadInitialConfig);
-  const [exporting, setExporting] = useState<'stl' | '3mf' | null>(null);
+  const [exporting, setExporting] = useState<'stl' | '3mf' | 'plate' | null>(null);
   const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
 
@@ -56,7 +56,7 @@ export function App() {
         setOrcaNotice({
           kind: 'ok',
           text: msg.opened
-            ? `Saved & opened ${msg.filename}`
+            ? `Added ${msg.filename} to build plate`
             : `Saved ${msg.filename} → ${msg.path}`,
         });
         setTimeout(() => setOrcaNotice(null), 5000);
@@ -125,7 +125,7 @@ export function App() {
   const handleExportSTL = async () => {
     setExporting('stl');
     try {
-      await exportToSTL(generatedLabel, filenameBase);
+      await exportToSTL(generatedLabel, filenameBase, !inOrca);
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -134,9 +134,18 @@ export function App() {
   const handleExport3MF = async () => {
     setExporting('3mf');
     try {
-      await exportTo3MF(generatedLabel, filenameBase);
+      await exportTo3MF(generatedLabel, filenameBase, !inOrca);
     } finally {
       setTimeout(() => setExporting(null), 250);
+    }
+  };
+
+  const handleAddToBuildPlate = async () => {
+    setExporting('plate');
+    try {
+      await exportTo3MF(generatedLabel, filenameBase, true);
+    } finally {
+      setTimeout(() => setExporting(null), 350);
     }
   };
 
@@ -194,11 +203,25 @@ export function App() {
           <button
             onClick={handleExport3MF}
             disabled={exporting !== null}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60"
+            className={
+              inOrca
+                ? 'flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-700 disabled:opacity-60'
+                : 'flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60'
+            }
           >
-            <Printer className="h-3.5 w-3.5" />
-            {exporting === '3mf' ? 'Building 3MF...' : 'Export 3MF (AMS)'}
+            <Download className="h-3.5 w-3.5" />
+            {exporting === '3mf' ? 'Building 3MF...' : inOrca ? 'Save 3MF' : 'Export 3MF (AMS)'}
           </button>
+          {inOrca && (
+            <button
+              onClick={handleAddToBuildPlate}
+              disabled={exporting !== null}
+              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {exporting === 'plate' ? 'Adding...' : 'Add to Build Plate'}
+            </button>
+          )}
         </div>
       </header>
 

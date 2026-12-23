@@ -166,10 +166,34 @@ def _get_output_dir() -> str:
     return out_dir
 
 
+def _find_macos_app():
+    candidates = []
+    try:
+        res = subprocess.run(
+            ["/bin/ps", "-p", str(os.getpid()), "-o", "comm="],
+            capture_output=True, text=True, timeout=3
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            candidates.append(res.stdout.strip())
+    except Exception:
+        pass
+    if sys.executable:
+        candidates.append(sys.executable)
+    for cand in candidates:
+        p = os.path.abspath(cand)
+        while p and p != "/" and not p.endswith(".app"):
+            p = os.path.dirname(p)
+        if p.endswith(".app") and os.path.exists(p):
+            return p
+    return "OrcaSlicer"
+
+
 def _open_in_os(file_path: str) -> bool:
     try:
         if IS_MACOS:
-            subprocess.Popen(["open", "-a", "OrcaSlicer", file_path])
+            app = _find_macos_app()
+            open_bin = "/usr/bin/open" if os.path.exists("/usr/bin/open") else "open"
+            subprocess.Popen([open_bin, "-a", app, file_path])
             return True
         if IS_WINDOWS:
             os.startfile(file_path)  # type: ignore[attr-defined]

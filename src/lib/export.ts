@@ -25,7 +25,11 @@ export function sanitizeFilename(name: string): string {
 }
 
 /** Export combined binary STL (Z-up, millimeters, flat on Z=0) */
-export async function exportToSTL(label: GeneratedLabel, filenameBase: string): Promise<void> {
+export async function exportToSTL(
+  label: GeneratedLabel,
+  filenameBase: string,
+  openInOrca = true
+): Promise<void> {
   const group = new THREE.Group();
   for (const part of label.parts) {
     const mesh = new THREE.Mesh(part.geometry);
@@ -37,7 +41,7 @@ export async function exportToSTL(label: GeneratedLabel, filenameBase: string): 
   const blob = new Blob([bytes], { type: 'application/octet-stream' });
   const filename = `${sanitizeFilename(filenameBase)}.stl`;
 
-  if (await sendFileToOrcaHost(blob, filename, 'stl', true)) {
+  if (await sendFileToOrcaHost(blob, filename, 'stl', openInOrca)) {
     return;
   }
   triggerDownload(blob, filename);
@@ -199,11 +203,15 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
   });
 }
 
-export async function exportTo3MF(label: GeneratedLabel, filenameBase: string): Promise<void> {
+export async function exportTo3MF(
+  label: GeneratedLabel,
+  filenameBase: string,
+  openInOrca = true
+): Promise<void> {
   const blob = await generate3MFBlob(label, filenameBase);
   const filename = `${sanitizeFilename(filenameBase)}.3mf`;
 
-  if (await sendFileToOrcaHost(blob, filename, '3mf', true)) {
+  if (await sendFileToOrcaHost(blob, filename, '3mf', openInOrca)) {
     return;
   }
   triggerDownload(blob, filename);
