@@ -171,9 +171,71 @@ ${componentRefs.join('\n')}
 </model>`;
 }
 
+function buildModelSettingsConfig(
+  parts: LabelPart[],
+  assemblyId: number,
+  assemblyName: string,
+  extruderByPartIdx: number[]
+): string {
+  const partBlocks = parts
+    .map((part, idx) => {
+      const objectId = idx + 2;
+      const extruder = extruderByPartIdx[idx] ?? 1;
+      return `    <part id="${objectId}" subtype="normal_part">
+      <metadata key="name" value="${escapeXml(part.name)}"/>
+      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
+      <metadata key="extruder" value="${extruder}"/>
+    </part>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <object id="${assemblyId}">
+    <metadata key="name" value="${escapeXml(assemblyName)}"/>
+    <metadata key="extruder" value="1"/>
+${partBlocks}
+  </object>
+  <plate>
+    <metadata key="plater_id" value="1"/>
+    <metadata key="plater_name" value=""/>
+    <metadata key="locked" value="false"/>
+    <model_instance>
+      <metadata key="object_id" value="${assemblyId}"/>
+      <metadata key="instance_id" value="0"/>
+      <metadata key="identify_id" value="1"/>
+    </model_instance>
+  </plate>
+</config>`;
+}
+
+/** Assign 1-based extruder slot numbers grouped by unique hex color */
+function assignExtrudersByColor(parts: LabelPart[]): {
+  extruderByPartIdx: number[];
+  filamentColors: string[];
+} {
+  const colorToExtruder = new Map<string, number>();
+  const filamentColors: string[] = [];
+  const extruderByPartIdx: number[] = [];
+
+  for (const part of parts) {
+    const hex = part.color.toUpperCase();
+    let slot = colorToExtruder.get(hex);
+    if (slot === undefined) {
+      slot = filamentColors.length + 1;
+      colorToExtruder.set(hex, slot);
+      filamentColors.push(hex);
+    }
+    extruderByPartIdx.push(slot);
+  }
+
+  return { extruderByPartIdx, filamentColors };
+}
+
 /**
- * Generate a multi-part 3MF Blob ready for Bambu Studio / OrcaSlicer / PrusaSlicer
- * with separate named objects and assigned filament colors.
+ * Generate a multi-part 3MF Blob ready for OrcaSlicer / Bambu Studio / PrusaSlicer
+ * with separate named objects, assigned filament colors, and Metadata/model_settings.config
+ * so multi-color extruders map automatically on import.
  */
 export async function generate3MFBlob(label: GeneratedLabel, assemblyName: string): Promise<Blob> {
   const zip = new JSZip();
@@ -182,6 +244,7 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />
   <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml" />
+  <Default Extension="config" ContentType="text/xml" />
 </Types>`;
 
   const relsXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -190,10 +253,19 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
 </Relationships>`;
 
   const modelXml = build3mfXml(label.parts, assemblyName);
+  const assemblyId = label.parts.length + 10;
+  const { extruderByPartIdx } = assignExtrudersByColor(label.parts);
+  const modelSettingsXml = buildModelSettingsConfig(
+    label.parts,
+    assemblyId,
+    assemblyName,
+    extruderByPartIdx
+  );
 
   zip.file('[Content_Types].xml', contentTypesXml);
   zip.file('_rels/.rels', relsXml);
   zip.file('3D/3dmodel.model', modelXml);
+  zip.file('Metadata/model_settings.config', modelSettingsXml);
 
   return zip.generateAsync({
     type: 'blob',

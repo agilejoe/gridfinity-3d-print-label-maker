@@ -804,11 +804,11 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
       if (floorZ > lipThickness) {
         const floorFaceShape = createRoundedRectShape(width, faceHeight, faceRadius);
         const floorFaceGeo = new THREE.ExtrudeGeometry(floorFaceShape, {
-          depth: floorZ - lipThickness,
+          depth: floorZ - lipThickness + 0.01,
           bevelEnabled: false,
           curveSegments: 12,
         });
-        floorFaceGeo.translate(0, 0, lipThickness);
+        floorFaceGeo.translate(0, 0, Math.max(0, lipThickness - 0.01));
         debossBaseGeos.push(floorFaceGeo);
       }
 
@@ -819,11 +819,11 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
       topFaceShape.holes.push(...debossHoles);
 
       const topFaceGeo = new THREE.ExtrudeGeometry(topFaceShape, {
-        depth: carveDepth,
+        depth: carveDepth + 0.01,
         bevelEnabled: false,
         curveSegments: 10,
       });
-      topFaceGeo.translate(0, 0, floorZ);
+      topFaceGeo.translate(0, 0, Math.max(0, floorZ - 0.01));
       debossBaseGeos.push(topFaceGeo);
     } else {
       // flat plate
