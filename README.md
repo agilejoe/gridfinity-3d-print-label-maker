@@ -1,0 +1,68 @@
+# Gridfinity 3D Print Label Maker
+
+A 100% client-side web app for designing and exporting **3D-printable Gridfinity bin labels** with live interactive 3D preview, **multi-color 3MF (AMS/MMU)** export, and **binary STL** export — tuned for a **0.4 mm nozzle**.
+
+## Features
+
+- **1. Label Type & Geometry**
+  - **Mounting styles**: **Slide-in Tab** (prints flat with zero supports using top/bottom retention flanges), **Flat Plate** (glue or double-sided tape), and **Angled Wedge**.
+  - **Print / Relief styles**:
+    - **Flush Inlay** — real 2D pockets carved into the base top layer so inlay text, icons, and borders fit with zero overlapping volumes in Bambu Studio, OrcaSlicer, and PrusaSlicer.
+    - **Embossed** — raised text/icon/border ideal for single-color printers with a filament swap at layer height.
+    - **Debossed** — real recessed cavities carved into the base plate (preserving inner counters on letters like `O`, `D`, `A`, `8` and icons like hex nuts and washers).
+  - **Size presets**: `1U` (36×12 mm), `2U` (78×12 mm), `3U` (120×12 mm), `4U` (162×12 mm), plus **Custom** width/height.
+  - **Collapsible Dimensions & Geometry** panel for base thickness, relief/inlay depth, corner radius, border frame width, slide-in rail lip settings, wedge angle, and nozzle diameter (`0.2 / 0.4 / 0.6 mm`).
+  - **Filament color swatches** for Base Plate, Text, Hardware Icon, and Border (mapped directly to 3MF materials).
+
+- **2. Hardware & Icon Library**
+  - **32 bold, solid silhouettes** designed to extrude cleanly on a `0.4 mm` nozzle across:
+    - Screws & Bolts (Socket Head Cap, Button Head, Countersunk/Flat, Hex Bolt, Grub/Set Screw, Wood/Self-Tapping)
+    - Nuts (Hex, Nyloc/Lock, Square, Hammer T-Nut)
+    - Washers (Flat, Spring/Split)
+    - Inserts & Fasteners (Heat-set brass insert, Neodymium magnet, Ball bearing, Hex standoff, Dowel pin, O-ring)
+    - Electronics (Resistor, Capacitor, LED, Tactile switch, IC/Pin header, Battery)
+    - Tools (Hex key, Wrench, Driver bit, 3D printer nozzle)
+    - General (Power, Star, Gear, Spare Parts box)
+  - Searchable category filter, **custom SVG upload**, icon scaling, and **no-icon** mode.
+
+- **3. Actual Label & 0.4 mm-Friendly Typography**
+  - Curated bundled bold fonts (with native `×`, `Ω`, `µ`, `Ø`, `°`, `±`, `½`, `¼`, `¾` glyphs):
+    - **Atkinson Hyperlegible Bold** *(default)* — open apertures and distinct `0/O`, `1/I`, `6/9`.
+    - **B612 Bold** — designed for Airbus cockpit displays for small-size legibility.
+    - **Barlow Condensed Bold** — fits longer names on `1U` (36 mm) labels without shrinking height.
+  - Primary + optional secondary line (ISO/DIN code or specs), auto-fit sizing, and 4 layouts (`Icon Left`, `Icon Right`, `Stacked`, `Text Only`).
+
+- **Live 3D Preview & Export**
+  - Interactive Z-up Three.js viewport with build-plate grid (`Z = 0`), studio lighting, shadows, and camera presets (`Iso`, `Top`, `Front`, `Side`, `Reset`).
+  - Live dimensions, part count, and nozzle-aware printability checks.
+  - **Export 3MF (AMS)** — valid Core 3MF archive with separate named objects (`Base Plate`, `Border Frame`, `Hardware Icon`, `Label Text`) and filament display colors.
+  - **Export STL** — combined binary STL flat on `Z = 0` in millimeters.
+
+## Getting Started
+
+```bash
+npm install
+npm run dev
+```
+
+Build for production:
+
+```bash
+npm run build
+npm run preview
+```
+
+## 3D Printing Tips (0.4 mm Nozzle)
+
+- **Wall Generator**: Enable **Arachne** in Bambu Studio, OrcaSlicer, or PrusaSlicer for the sharpest text corners and small subtitles.
+- **Flush Inlay (AMS/MMU)**: Export **3MF**, map the parts to your filament slots, and flip the label **face-down on a textured PEI sheet** for a smooth multi-color finish.
+- **Single-Color Printers**: Choose **Embossed** and export **STL**, then add a **Pause at Layer / Filament Swap** right above the base thickness.
+- **Layer Height**: `0.2 mm` layers with `0.6 mm` relief/inlay depth give ~3 solid color layers to prevent bleed-through.
+
+## Tech Stack
+
+- React 19 + TypeScript + Vite 6
+- Tailwind CSS v4
+- Three.js (`ExtrudeGeometry`, `TextGeometry`, `SVGLoader`, `STLExporter`, `OrbitControls`)
+- JSZip (client-side 3MF archive generation)
+- Lucide React
