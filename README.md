@@ -52,6 +52,33 @@ npm run build
 npm run preview
 ```
 
+## OrcaSlicer 2.5+ Plugin (v0.2)
+
+This project also builds as a self-contained **OrcaSlicer 2.5+ Python plugin** with both:
+- A **Pages** capability — adds a **Gridfinity Labels** tab directly in OrcaSlicer's main window (next to *Prepare*, *Preview*, *Device*).
+- A **Script** capability — opens the same UI as a floating window from **File → Plugins**.
+
+### Build the Plugin
+
+```bash
+npm run build:orca
+```
+
+This bundles the entire React + Three.js + font app into a single self-contained HTML file and embeds it into:
+
+```text
+orca_plugin/gridfinity_label_maker/gridfinity_label_maker.py
+```
+
+### Install Locally in OrcaSlicer
+
+Copy `orca_plugin/gridfinity_label_maker/` into your OrcaSlicer `orca_plugins` directory:
+- **macOS**: `~/Library/Application Support/OrcaSlicer/orca_plugins/gridfinity_label_maker/`
+- **Windows**: `%APPDATA%\OrcaSlicer\orca_plugins\gridfinity_label_maker\`
+- **Linux**: `~/.config/OrcaSlicer/orca_plugins/gridfinity_label_maker/`
+
+Then open **OrcaSlicer → File → Plugins** to enable **Gridfinity 3D Print Label Maker**. Exporting **3MF** or **STL** inside OrcaSlicer saves the file to plugin storage and opens it directly in OrcaSlicer.
+
 ## 3D Printing Tips (0.4 mm Nozzle)
 
 - **Wall Generator**: Enable **Arachne** in Bambu Studio, OrcaSlicer, or PrusaSlicer for the sharpest text corners and small subtitles.

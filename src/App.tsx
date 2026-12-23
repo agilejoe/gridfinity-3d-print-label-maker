@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG, QUICK_TEMPLATES } from './data/presets';
 import { HardwareIcon, LabelConfig } from './types';
 import { generateLabel } from './lib/geometry';
 import { exportTo3MF, exportToSTL } from './lib/export';
+import { isRunningInOrcaSlicer, onOrcaMessage } from './lib/orcaBridge';
 import { evaluatePrintability } from './lib/printability';
 import { ControlsPanel } from './components/ControlsPanel';
 import { LabelViewport } from './components/LabelViewport';
@@ -45,6 +46,29 @@ function loadInitialConfig(): LabelConfig {
 export function App() {
   const [config, setConfig] = useState<LabelConfig>(loadInitialConfig);
   const [exporting, setExporting] = useState<'stl' | '3mf' | null>(null);
+  const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
+
+  useEffect(() => {
+    if (!inOrca) return;
+    return onOrcaMessage((msg) => {
+      if (msg.type === 'saved') {
+        setOrcaNotice({
+          kind: 'ok',
+          text: msg.opened
+            ? `Saved & opened ${msg.filename}`
+            : `Saved ${msg.filename} → ${msg.path}`,
+        });
+        setTimeout(() => setOrcaNotice(null), 5000);
+      } else if (msg.type === 'save_failed') {
+        setOrcaNotice({
+          kind: 'error',
+          text: `Save failed: ${msg.error ?? 'Unknown error'}`,
+        });
+        setTimeout(() => setOrcaNotice(null), 6000);
+      }
+    });
+  }, [inOrca]);
 
   useEffect(() => {
     try {
@@ -98,10 +122,10 @@ export function App() {
 
   const filenameBase = `gridfinity-${config.binPreset}-${config.primaryText || 'label'}`;
 
-  const handleExportSTL = () => {
+  const handleExportSTL = async () => {
     setExporting('stl');
     try {
-      exportToSTL(generatedLabel, filenameBase);
+      await exportToSTL(generatedLabel, filenameBase);
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -190,6 +214,17 @@ export function App() {
         />
 
         <main className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden">
+          {orcaNotice && (
+            <div
+              className={`absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
+                orcaNotice.kind === 'error'
+                  ? 'border-red-500/40 bg-red-950/90 text-red-200'
+                  : 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300'
+              }`}
+            >
+              {orcaNotice.text}
+            </div>
+          )}
           <div className="min-h-0 flex-1">
             <LabelViewport label={generatedLabel} reliefStyle={config.reliefStyle} />
           </div>

@@ -3,7 +3,10 @@ node_modules/
 
 # Production build
 dist/
+dist-orca/
 dist-ssr/
+__pycache__/
+*.pyc
 
 # Local & editor files
 .DS_Store

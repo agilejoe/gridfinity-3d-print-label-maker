@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import JSZip from 'jszip';
 import { GeneratedLabel, LabelPart } from './geometry';
+import { sendFileToOrcaHost } from './orcaBridge';
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -24,7 +25,7 @@ export function sanitizeFilename(name: string): string {
 }
 
 /** Export combined binary STL (Z-up, millimeters, flat on Z=0) */
-export function exportToSTL(label: GeneratedLabel, filenameBase: string): void {
+export async function exportToSTL(label: GeneratedLabel, filenameBase: string): Promise<void> {
   const group = new THREE.Group();
   for (const part of label.parts) {
     const mesh = new THREE.Mesh(part.geometry);
@@ -34,7 +35,12 @@ export function exportToSTL(label: GeneratedLabel, filenameBase: string): void {
   const dataView = exporter.parse(group, { binary: true });
   const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength).slice();
   const blob = new Blob([bytes], { type: 'application/octet-stream' });
-  triggerDownload(blob, `${sanitizeFilename(filenameBase)}.stl`);
+  const filename = `${sanitizeFilename(filenameBase)}.stl`;
+
+  if (await sendFileToOrcaHost(blob, filename, 'stl', true)) {
+    return;
+  }
+  triggerDownload(blob, filename);
 }
 
 function escapeXml(str: string): string {
@@ -195,5 +201,10 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
 
 export async function exportTo3MF(label: GeneratedLabel, filenameBase: string): Promise<void> {
   const blob = await generate3MFBlob(label, filenameBase);
-  triggerDownload(blob, `${sanitizeFilename(filenameBase)}.3mf`);
+  const filename = `${sanitizeFilename(filenameBase)}.3mf`;
+
+  if (await sendFileToOrcaHost(blob, filename, '3mf', true)) {
+    return;
+  }
+  triggerDownload(blob, filename);
 }
