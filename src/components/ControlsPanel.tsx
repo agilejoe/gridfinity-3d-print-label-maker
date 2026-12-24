@@ -791,6 +791,7 @@ export function ControlsPanel({
 
         {activeTab === 'batch' && (
           <BatchPanel
+            templateConfig={config}
             items={batchItems}
             layout={batchLayout}
             fitsOnPlate={batchFitsOnPlate}

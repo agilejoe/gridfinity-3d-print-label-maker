@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { HARDWARE_ICONS, ICON_CATEGORIES } from '../data/icons';
 import { HardwareIcon, IconCategory } from '../types';
-import { Search, Upload, Ban, Check } from 'lucide-react';
+import { Search, Upload, Ban, Check, Copy } from 'lucide-react';
 
 interface IconPickerProps {
   selectedId: string;
@@ -22,7 +22,15 @@ export function IconPicker({
 }: IconPickerProps) {
   const [category, setCategory] = useState<IconCategory>('all');
   const [query, setQuery] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCopyId = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    navigator.clipboard?.writeText(id).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1400);
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -137,12 +145,13 @@ export function IconPicker({
         {/* Built-in library */}
         {filtered.map((icon) => {
           const isSelected = selectedId === icon.id;
+          const isCopied = copiedId === icon.id;
           return (
             <button
               key={icon.id}
               onClick={() => onSelectIcon(icon)}
-              title={`${icon.name}${icon.standard ? ` (${icon.standard})` : ''}`}
-              className={`relative flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition ${
+              title={`${icon.name}${icon.standard ? ` (${icon.standard})` : ''} — Batch ID: ${icon.id}`}
+              className={`group relative flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center transition ${
                 isSelected
                   ? 'border-amber-500 bg-amber-500/15 text-amber-200'
                   : 'border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800/80'
@@ -151,6 +160,24 @@ export function IconPicker({
               {isSelected && (
                 <Check className="absolute right-1.5 top-1.5 h-3 w-3 text-amber-400" />
               )}
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => handleCopyId(e, icon.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    handleCopyId(e as unknown as React.MouseEvent, icon.id);
+                  }
+                }}
+                title={`Copy icon ID "${icon.id}" for Batch mode`}
+                className="absolute left-1 top-1 rounded p-0.5 text-zinc-500 opacity-0 transition hover:bg-zinc-800 hover:text-amber-300 group-hover:opacity-100"
+              >
+                {isCopied ? (
+                  <Check className="h-2.5 w-2.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-2.5 w-2.5" />
+                )}
+              </span>
               <svg
                 viewBox={icon.viewBox}
                 className="h-6 w-6"
@@ -159,9 +186,9 @@ export function IconPicker({
               <span className="w-full truncate text-[10px] font-medium leading-tight">
                 {icon.shortName}
               </span>
-              {icon.standard && (
-                <span className="w-full truncate text-[9px] text-zinc-500">{icon.standard}</span>
-              )}
+              <span className="w-full truncate rounded bg-zinc-950/60 px-1 py-px font-mono text-[8.5px] text-zinc-400">
+                {isCopied ? 'copied!' : icon.id}
+              </span>
             </button>
           );
         })}

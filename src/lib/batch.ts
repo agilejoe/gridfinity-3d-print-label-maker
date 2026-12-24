@@ -231,40 +231,86 @@ export function cloneConfig(config: LabelConfig): LabelConfig {
   };
 }
 
+export interface BulkParsePreviewRow {
+  lineNumber: number;
+  rawLine: string;
+  item: BatchItem;
+  iconToken: string | null;
+  iconMatched: boolean;
+}
+
 /**
  * Parses a quick newline-delimited list into BatchItems inheriting the base config.
- * Supported formats per line:
- *   M3x12
- *   M3x12, DIN 912
- *   M3x12, DIN 912, socket-head
+ * Supported formats per line (subtitle is optional):
+ *   M3x12                        -> uses current subtitle & icon
+ *   M3x12, DIN 912               -> sets subtitle, uses current icon
+ *   M3x12, socket-head           -> smart match: empty subtitle + socket-head icon
+ *   M3x12, , socket-head         -> explicit empty subtitle + socket-head icon
+ *   M3x12, DIN 912, socket-head  -> sets subtitle + socket-head icon
  */
-export function parseBulkLabels(rawText: string, templateConfig: LabelConfig): BatchItem[] {
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'));
+export function previewBulkLabels(
+  rawText: string,
+  templateConfig: LabelConfig
+): BulkParsePreviewRow[] {
+  const lines = rawText.split(/\r?\n/);
+  const results: BulkParsePreviewRow[] = [];
 
-  const results: BatchItem[] = [];
-  for (const line of lines) {
+  lines.forEach((origLine, idx) => {
+    const line = origLine.trim();
+    if (!line || line.startsWith('#')) return;
+
     const cols = line.split(/[,\t;]/).map((c) => c.trim());
     const primaryText = cols[0] ?? '';
-    if (!primaryText) continue;
+    if (!primaryText) return;
 
-    const secondaryText = cols[1] ?? templateConfig.secondaryText;
-    const rawIcon = cols[2]?.toLowerCase();
-
+    let secondaryText = templateConfig.secondaryText;
+    let showStandardCode = templateConfig.showStandardCode;
     let iconId = templateConfig.iconId;
-    if (rawIcon === 'none' || rawIcon === 'off') {
-      iconId = 'none';
-    } else if (rawIcon) {
-      const found = getIconById(rawIcon);
-      if (found) iconId = found.id;
+    let iconToken: string | null = null;
+    let iconMatched = true;
+
+    const isIconKeyword = (token: string): string | 'none' | null => {
+      const lower = token.toLowerCase();
+      if (lower === 'none' || lower === 'off') return 'none';
+      const found = getIconById(lower);
+      return found ? found.id : null;
+    };
+
+    if (cols.length >= 3) {
+      // Explicit 3-column form: Label, Subtitle (may be empty), Icon
+      secondaryText = cols[1] ?? '';
+      showStandardCode = secondaryText.length > 0;
+      if (cols[2]) {
+        iconToken = cols[2];
+        const resolved = isIconKeyword(cols[2]);
+        if (resolved) {
+          iconId = resolved;
+          iconMatched = true;
+        } else {
+          iconMatched = false;
+        }
+      }
+    } else if (cols.length === 2) {
+      const second = cols[1] ?? '';
+      const maybeIcon = second ? isIconKeyword(second) : null;
+      if (maybeIcon) {
+        // Smart 2-column form: Label, icon-id (no subtitle)
+        secondaryText = '';
+        showStandardCode = false;
+        iconToken = second;
+        iconId = maybeIcon;
+        iconMatched = true;
+      } else {
+        // Standard 2-column form: Label, Subtitle
+        secondaryText = second;
+        showStandardCode = second.length > 0;
+      }
     }
 
     const cfg = cloneConfig(templateConfig);
     cfg.primaryText = primaryText;
-    cfg.secondaryText = cols.length >= 2 ? secondaryText : templateConfig.secondaryText;
-    cfg.showStandardCode = cols.length >= 2 ? secondaryText.length > 0 : templateConfig.showStandardCode;
+    cfg.secondaryText = secondaryText;
+    cfg.showStandardCode = showStandardCode;
     cfg.iconId = iconId;
     if (iconId === 'none') {
       cfg.layoutMode = 'text-only';
@@ -272,7 +318,18 @@ export function parseBulkLabels(rawText: string, templateConfig: LabelConfig): B
       cfg.layoutMode = 'icon-left';
     }
 
-    results.push({ id: createBatchId(), config: cfg });
-  }
+    results.push({
+      lineNumber: idx + 1,
+      rawLine: line,
+      item: { id: createBatchId(), config: cfg },
+      iconToken,
+      iconMatched,
+    });
+  });
+
   return results;
+}
+
+export function parseBulkLabels(rawText: string, templateConfig: LabelConfig): BatchItem[] {
+  return previewBulkLabels(rawText, templateConfig).map((r) => r.item);
 }

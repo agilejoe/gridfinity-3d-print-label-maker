@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { BatchItem, BatchLayoutOptions } from '../types';
-import { PLATE_PRESETS } from '../lib/batch';
-import { getIconById } from '../data/icons';
+import { useMemo, useRef, useState } from 'react';
+import { BatchItem, BatchLayoutOptions, LabelConfig } from '../types';
+import { PLATE_PRESETS, previewBulkLabels } from '../lib/batch';
+import { HARDWARE_ICONS, getIconById } from '../data/icons';
 import {
   Plus,
   Trash2,
@@ -13,9 +13,12 @@ import {
   ChevronDown,
   ChevronRight,
   LayoutGrid,
+  Sparkles,
+  Check,
 } from 'lucide-react';
 
 interface BatchPanelProps {
+  templateConfig: LabelConfig;
   items: BatchItem[];
   layout: BatchLayoutOptions;
   fitsOnPlate: boolean;
@@ -39,6 +42,7 @@ M3 NUT, DIN 934, hex-nut
 M3 WASH, DIN 125, flat-washer`;
 
 export function BatchPanel({
+  templateConfig,
   items,
   layout,
   fitsOnPlate,
@@ -54,8 +58,56 @@ export function BatchPanel({
   onChangeLayout,
 }: BatchPanelProps) {
   const [bulkOpen, setBulkOpen] = useState(items.length === 0);
+  const [iconRefOpen, setIconRefOpen] = useState(false);
+  const [iconRefQuery, setIconRefQuery] = useState('');
+  const [copiedIconId, setCopiedIconId] = useState<string | null>(null);
   const [bulkText, setBulkText] = useState('');
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const previewRows = useMemo(
+    () => (bulkText.trim().length > 0 ? previewBulkLabels(bulkText, templateConfig) : []),
+    [bulkText, templateConfig]
+  );
+
+  const unknownIconCount = previewRows.filter((r) => r.iconToken && !r.iconMatched).length;
+
+  const filteredRefIcons = useMemo(() => {
+    const q = iconRefQuery.trim().toLowerCase();
+    if (!q) return HARDWARE_ICONS;
+    return HARDWARE_ICONS.filter(
+      (i) =>
+        i.id.toLowerCase().includes(q) ||
+        i.shortName.toLowerCase().includes(q) ||
+        i.name.toLowerCase().includes(q)
+    );
+  }, [iconRefQuery]);
+
+  const insertIconId = (iconId: string) => {
+    navigator.clipboard?.writeText(iconId).catch(() => {});
+    setCopiedIconId(iconId);
+    setTimeout(() => setCopiedIconId((prev) => (prev === iconId ? null : prev)), 1200);
+
+    const ta = textareaRef.current;
+    if (!ta) {
+      setBulkText((prev) => (prev ? `${prev}, ${iconId}` : `LABEL, ${iconId}`));
+      return;
+    }
+
+    const start = ta.selectionStart ?? bulkText.length;
+    const end = ta.selectionEnd ?? bulkText.length;
+    const before = bulkText.slice(0, start);
+    const after = bulkText.slice(end);
+    const needsComma = before.length > 0 && !/[\n,;\t]\s*$/.test(before);
+    const insertion = `${needsComma ? ', ' : ''}${iconId}`;
+    const next = before + insertion + after;
+    setBulkText(next);
+    requestAnimationFrame(() => {
+      ta.focus();
+      const pos = start + insertion.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  };
 
   const handleBulkSubmit = () => {
     const count = onBulkAdd(bulkText);
@@ -98,19 +150,151 @@ export function BatchPanel({
         </button>
 
         {bulkOpen && (
-          <div className="space-y-2 border-t border-zinc-800/70 p-3">
-            <p className="text-[10px] leading-relaxed text-zinc-500">
-              One label per line using current style &amp; colors:
-              <br />
-              <span className="font-mono text-zinc-400">Label, Subtitle, icon-id</span> (optional)
-            </p>
+          <div className="space-y-2.5 border-t border-zinc-800/70 p-3">
+            <div className="space-y-0.5 text-[10px] leading-relaxed text-zinc-500">
+              <div>One label per line (subtitle is optional):</div>
+              <div className="font-mono text-zinc-400">
+                M3x8 · M3x8, DIN 912 · M3x8, socket-head · M3x8, DIN 912, socket-head
+              </div>
+            </div>
+
             <textarea
+              ref={textareaRef}
               rows={5}
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
               placeholder={SAMPLE_BULK}
               className="w-full rounded-lg border border-zinc-800 bg-zinc-900 p-2 font-mono text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
             />
+
+            {/* Clickable Icon Reference Strip */}
+            <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40">
+              <button
+                type="button"
+                onClick={() => setIconRefOpen((v) => !v)}
+                aria-expanded={iconRefOpen}
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold text-zinc-300 transition hover:text-amber-300"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="h-3 w-3 text-amber-400" />
+                  Icon ID Reference (click to insert)
+                </span>
+                {iconRefOpen ? (
+                  <ChevronDown className="h-3 w-3 text-zinc-400" />
+                ) : (
+                  <ChevronRight className="h-3 w-3 text-zinc-400" />
+                )}
+              </button>
+
+              {iconRefOpen && (
+                <div className="space-y-2 border-t border-zinc-800/70 p-2">
+                  <input
+                    type="text"
+                    value={iconRefQuery}
+                    onChange={(e) => setIconRefQuery(e.target.value)}
+                    placeholder="Filter icon IDs..."
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[10px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/50 focus:outline-none"
+                  />
+                  <div className="grid max-h-[150px] grid-cols-2 gap-1 overflow-y-auto pr-0.5">
+                    <button
+                      type="button"
+                      onClick={() => insertIconId('none')}
+                      className="flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950/70 px-1.5 py-1 text-left transition hover:border-amber-500/60 hover:bg-zinc-800"
+                      title="No icon (text-only)"
+                    >
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-zinc-800 text-[8px] text-zinc-400">
+                        ∅
+                      </span>
+                      <span className="truncate font-mono text-[9.5px] text-zinc-300">
+                        {copiedIconId === 'none' ? 'copied!' : 'none'}
+                      </span>
+                    </button>
+                    {filteredRefIcons.map((icon) => (
+                      <button
+                        key={icon.id}
+                        type="button"
+                        onClick={() => insertIconId(icon.id)}
+                        title={`${icon.name} — click to insert "${icon.id}"`}
+                        className="flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950/70 px-1.5 py-1 text-left transition hover:border-amber-500/60 hover:bg-zinc-800"
+                      >
+                        <svg
+                          viewBox={icon.viewBox}
+                          className="h-4 w-4 shrink-0 text-amber-400"
+                          dangerouslySetInnerHTML={{ __html: icon.svgContent }}
+                        />
+                        <span className="truncate font-mono text-[9.5px] text-zinc-200">
+                          {copiedIconId === icon.id ? 'copied!' : icon.id}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Live Parsed Preview */}
+            {previewRows.length > 0 && (
+              <div className="space-y-1 rounded-lg border border-zinc-800/70 bg-zinc-950/60 p-2">
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="font-semibold text-zinc-400">
+                    Preview ({previewRows.length} row{previewRows.length === 1 ? '' : 's'})
+                  </span>
+                  {unknownIconCount > 0 ? (
+                    <span className="flex items-center gap-1 text-amber-400">
+                      <AlertTriangle className="h-3 w-3" />
+                      {unknownIconCount} unknown icon
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-emerald-400">
+                      <Check className="h-3 w-3" />
+                      Ready
+                    </span>
+                  )}
+                </div>
+                <div className="max-h-[110px] space-y-1 overflow-y-auto pr-0.5">
+                  {previewRows.map((row) => {
+                    const ic =
+                      row.item.config.iconId !== 'none' && row.item.config.iconId !== 'custom'
+                        ? getIconById(row.item.config.iconId)
+                        : undefined;
+                    return (
+                      <div
+                        key={row.lineNumber}
+                        className="flex items-center justify-between gap-2 rounded bg-zinc-900/70 px-1.5 py-1 text-[10px]"
+                      >
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-zinc-800 text-amber-400">
+                            {ic ? (
+                              <svg
+                                viewBox={ic.viewBox}
+                                className="h-3 w-3"
+                                dangerouslySetInnerHTML={{ __html: ic.svgContent }}
+                              />
+                            ) : (
+                              <span className="text-[8px] text-zinc-500">Aa</span>
+                            )}
+                          </span>
+                          <span className="truncate font-semibold text-zinc-200">
+                            {row.item.config.primaryText}
+                          </span>
+                          {row.item.config.showStandardCode && row.item.config.secondaryText && (
+                            <span className="truncate text-zinc-500">
+                              {row.item.config.secondaryText}
+                            </span>
+                          )}
+                        </div>
+                        {row.iconToken && !row.iconMatched && (
+                          <span className="shrink-0 rounded bg-amber-500/20 px-1 font-mono text-[9px] text-amber-300">
+                            ? {row.iconToken}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -118,7 +302,7 @@ export function BatchPanel({
                 disabled={bulkText.trim().length === 0}
                 className="flex-1 rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-40"
               >
-                Import Lines
+                Import {previewRows.length > 0 ? `${previewRows.length} Lines` : 'Lines'}
               </button>
               <button
                 type="button"
