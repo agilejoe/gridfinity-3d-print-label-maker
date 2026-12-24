@@ -345,7 +345,7 @@ export function App() {
         </div>
 
         {/* Quick Templates */}
-        <div className="hidden items-center gap-1.5 xl:flex">
+        <div className="hidden items-center gap-1.5 2xl:flex">
           <span className="mr-1 text-[11px] font-medium text-zinc-500">Templates:</span>
           {QUICK_TEMPLATES.map((tpl) => (
             <button
@@ -545,8 +545,8 @@ export function App() {
                   {warningCount} tip{warningCount > 1 ? 's' : ''}
                 </span>
               )}
-              <div className="flex items-center gap-2">
-                <span className="hidden text-[11px] text-zinc-400 sm:inline">
+              <div className="ml-1 flex items-center gap-2 border-l border-zinc-700/80 pl-3">
+                <span className="hidden text-[11px] font-medium text-zinc-300 sm:inline">
                   {inOrca ? 'Enjoying this plugin?' : 'Enjoying this tool?'}
                 </span>
                 {inOrca ? (

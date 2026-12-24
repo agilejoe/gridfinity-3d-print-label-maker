@@ -1,7 +1,7 @@
 {
   "name": "gridfinity-3d-print-label-maker",
   "private": true,
-  "version": "0.3.6",
+  "version": "0.3.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
