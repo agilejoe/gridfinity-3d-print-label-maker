@@ -352,13 +352,24 @@ interface CutoutShapes {
 function collectShapesAsCutouts(
   shapes: THREE.Shape[],
   transform: (p: THREE.Vector2) => THREE.Vector2,
-  curveSegments = 8
+  curveSegments = 8,
+  staggerBaselines = false
 ): CutoutShapes {
   const holes: THREE.Path[] = [];
   const islands: THREE.Shape[] = [];
 
-  for (const s of shapes) {
-    const outerPts = shapeToContour(s.getPoints(curveSegments), transform);
+  shapes.forEach((s, idx) => {
+    // Adjacent glyphs (e.g., "DIN 912", "M3x12") share exact horizontal baselines.
+    // A tiny sub-2-micron Y stagger prevents Earcut from creating collinear zero-height
+    // hole bridges that slicers report as non-manifold T-junction edges.
+    const yJitter = staggerBaselines ? (idx % 5) * 0.0004 : 0;
+    const tx = yJitter === 0 ? transform : (p: THREE.Vector2) => {
+      const q = transform(p);
+      q.y += yJitter;
+      return q;
+    };
+
+    const outerPts = shapeToContour(s.getPoints(curveSegments), tx);
     // Outer contour of a letter/icon becomes a CW hole inside the CCW top slab
     const hole = makePathFromPoints(outerPts, true);
     if (hole) holes.push(hole);
@@ -366,11 +377,11 @@ function collectShapesAsCutouts(
     // Any inner counter/hole (e.g., center of 'O', 'D', 'A', hex nut, washer)
     // becomes a positive CCW island extruded back up to the top surface!
     for (const h of s.holes) {
-      const islandPts = shapeToContour(h.getPoints(curveSegments), transform);
+      const islandPts = shapeToContour(h.getPoints(curveSegments), tx);
       const island = makeShapeFromPoints(islandPts, false);
       if (island) islands.push(island);
     }
-  }
+  });
 
   return { holes, islands };
 }
@@ -450,7 +461,8 @@ function getTextCutouts(
   return collectShapesAsCutouts(
     shapes,
     (p) => new THREE.Vector2(p.x - center.x + offsetX, p.y - center.y + offsetY),
-    6
+    6,
+    true
   );
 }
 
