@@ -545,72 +545,77 @@ export function App() {
                   {warningCount} tip{warningCount > 1 ? 's' : ''}
                 </span>
               )}
-              {inOrca ? (
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setSupportOpen((prev) => !prev)}
+              <div className="flex items-center gap-2">
+                <span className="hidden text-[11px] text-zinc-400 sm:inline">
+                  {inOrca ? 'Enjoying this plugin?' : 'Enjoying this tool?'}
+                </span>
+                {inOrca ? (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setSupportOpen((prev) => !prev)}
+                      className="flex items-center gap-2 rounded-xl bg-[#FF5F5F] px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-white shadow-md shadow-[#FF5F5F]/20 transition hover:bg-[#ff4b4b] active:scale-[0.98]"
+                      title="Voluntary support — this plugin is free"
+                    >
+                      <CoffeeCupIcon className="h-5 w-4 shrink-0" />
+                      <span className="italic">Buy me a coffee</span>
+                    </button>
+                    {supportOpen && (
+                      <div className="absolute bottom-11 right-0 z-30 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl">
+                        <button
+                          type="button"
+                          onClick={() => setSupportOpen(false)}
+                          aria-label="Close support dialog"
+                          className="absolute right-2 top-2 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FF8585]">
+                          <CoffeeCupIcon className="h-4 w-3.5" />
+                          Buy me a coffee
+                        </div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+                          100% free &amp; open source. Copy the link below to open it in your
+                          browser (no extra plugin permissions needed):
+                        </p>
+                        <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1.5">
+                          <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-zinc-300">
+                            {SUPPORT_URL}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleCopySupportUrl}
+                            className="flex shrink-0 items-center gap-1 rounded bg-[#FF5F5F] px-2 py-1 text-[10px] font-bold text-white transition hover:bg-[#ff4b4b]"
+                          >
+                            {supportCopied ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <a
+                    href={SUPPORT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="flex items-center gap-2 rounded-xl bg-[#FF5F5F] px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-white shadow-md shadow-[#FF5F5F]/20 transition hover:bg-[#ff4b4b] active:scale-[0.98]"
-                    title="Voluntary support — this plugin is free"
+                    title="Voluntary support — this tool is free"
                   >
                     <CoffeeCupIcon className="h-5 w-4 shrink-0" />
                     <span className="italic">Buy me a coffee</span>
-                  </button>
-                  {supportOpen && (
-                    <div className="absolute bottom-11 right-0 z-30 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl">
-                      <button
-                        type="button"
-                        onClick={() => setSupportOpen(false)}
-                        aria-label="Close support dialog"
-                        className="absolute right-2 top-2 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FF8585]">
-                        <CoffeeCupIcon className="h-4 w-3.5" />
-                        Buy me a coffee
-                      </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                        100% free &amp; open source. Copy the link below to open it in your browser
-                        (no extra plugin permissions needed):
-                      </p>
-                      <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1.5">
-                        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-zinc-300">
-                          {SUPPORT_URL}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleCopySupportUrl}
-                          className="flex shrink-0 items-center gap-1 rounded bg-[#FF5F5F] px-2 py-1 text-[10px] font-bold text-white transition hover:bg-[#ff4b4b]"
-                        >
-                          {supportCopied ? (
-                            <>
-                              <Check className="h-3 w-3" />
-                              Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              Copy
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <a
-                  href={SUPPORT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl bg-[#FF5F5F] px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-white shadow-md shadow-[#FF5F5F]/20 transition hover:bg-[#ff4b4b] active:scale-[0.98]"
-                  title="Voluntary support — this tool is free"
-                >
-                  <CoffeeCupIcon className="h-5 w-4 shrink-0" />
-                  <span className="italic">Buy me a coffee</span>
-                </a>
-              )}
+                  </a>
+                )}
+              </div>
             </div>
           </footer>
         </main>
