@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import {
+  BatchItem,
+  BatchLayoutOptions,
   BinSizePreset,
   FontChoice,
   HardwareIcon,
@@ -10,6 +12,7 @@ import {
 } from '../types';
 import { FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
 import { IconPicker } from './IconPicker';
+import { BatchPanel } from './BatchPanel';
 import {
   Layers,
   Wrench,
@@ -20,6 +23,7 @@ import {
   ChevronRight,
   HelpCircle,
   X,
+  LayoutGrid,
 } from 'lucide-react';
 
 interface ControlsPanelProps {
@@ -29,9 +33,23 @@ interface ControlsPanelProps {
   onChange: (patch: Partial<LabelConfig>) => void;
   onColorChange: (key: keyof LabelConfig['colors'], value: string) => void;
   onSelectIcon: (icon: HardwareIcon) => void;
+  batchItems: BatchItem[];
+  batchLayout: BatchLayoutOptions;
+  batchFitsOnPlate: boolean;
+  batchUsedWidth: number;
+  batchUsedDepth: number;
+  batchRowCount: number;
+  onAddCurrentToBatch: () => void;
+  onBulkAddBatch: (rawText: string) => number;
+  onLoadBatchItem: (item: BatchItem) => void;
+  onDuplicateBatchItem: (item: BatchItem) => void;
+  onRemoveBatchItem: (id: string) => void;
+  onClearBatch: () => void;
+  onChangeBatchLayout: (patch: Partial<BatchLayoutOptions>) => void;
+  onViewModeChange: (mode: 'single' | 'batch') => void;
 }
 
-type TabId = 'type' | 'hardware' | 'label';
+type TabId = 'type' | 'hardware' | 'label' | 'batch';
 
 function SliderField({
   label,
@@ -120,10 +138,33 @@ export function ControlsPanel({
   onChange,
   onColorChange,
   onSelectIcon,
+  batchItems,
+  batchLayout,
+  batchFitsOnPlate,
+  batchUsedWidth,
+  batchUsedDepth,
+  batchRowCount,
+  onAddCurrentToBatch,
+  onBulkAddBatch,
+  onLoadBatchItem,
+  onDuplicateBatchItem,
+  onRemoveBatchItem,
+  onClearBatch,
+  onChangeBatchLayout,
+  onViewModeChange,
 }: ControlsPanelProps) {
   const [activeTab, setActiveTab] = useState<TabId>('type');
   const [dimensionsOpen, setDimensionsOpen] = useState(false);
   const [fontHelpOpen, setFontHelpOpen] = useState(false);
+
+  const switchTab = (tab: TabId) => {
+    setActiveTab(tab);
+    if (tab === 'batch' && batchItems.length > 0) {
+      onViewModeChange('batch');
+    } else if (tab !== 'batch') {
+      onViewModeChange('single');
+    }
+  };
 
   const mountOptions: { id: MountStyle; title: string; desc: string }[] = [
     { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Top/bottom rails' },
@@ -167,40 +208,56 @@ export function ControlsPanel({
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-zinc-800 bg-zinc-900/95 lg:w-[390px] lg:shrink-0">
-      {/* Three core tabs */}
-      <div className="grid grid-cols-3 border-b border-zinc-800 bg-zinc-950/60 p-1.5">
+      {/* Four tabs */}
+      <div className="grid grid-cols-4 border-b border-zinc-800 bg-zinc-950/60 p-1.5 gap-1">
         <button
-          onClick={() => setActiveTab('type')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+          onClick={() => switchTab('type')}
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
             activeTab === 'type'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
-          1. Type
+          Type
         </button>
         <button
-          onClick={() => setActiveTab('hardware')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+          onClick={() => switchTab('hardware')}
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
             activeTab === 'hardware'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Wrench className="h-3.5 w-3.5" />
-          2. Hardware
+          Icon
         </button>
         <button
-          onClick={() => setActiveTab('label')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+          onClick={() => switchTab('label')}
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
             activeTab === 'label'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Type className="h-3.5 w-3.5" />
-          3. Label
+          Label
+        </button>
+        <button
+          onClick={() => switchTab('batch')}
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
+            activeTab === 'batch'
+              ? 'bg-zinc-800 text-amber-400 shadow-sm'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <LayoutGrid className="h-3.5 w-3.5" />
+          Batch
+          {batchItems.length > 0 && (
+            <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 text-[10px] font-bold text-amber-300">
+              {batchItems.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -730,6 +787,28 @@ export function ControlsPanel({
               )}
             </section>
           </>
+        )}
+
+        {activeTab === 'batch' && (
+          <BatchPanel
+            items={batchItems}
+            layout={batchLayout}
+            fitsOnPlate={batchFitsOnPlate}
+            usedWidth={batchUsedWidth}
+            usedDepth={batchUsedDepth}
+            rowCount={batchRowCount}
+            onAddCurrent={onAddCurrentToBatch}
+            onBulkAdd={onBulkAddBatch}
+            onLoadItem={(item) => {
+              onLoadBatchItem(item);
+              setActiveTab('label');
+              onViewModeChange('single');
+            }}
+            onDuplicateItem={onDuplicateBatchItem}
+            onRemoveItem={onRemoveBatchItem}
+            onClearAll={onClearBatch}
+            onChangeLayout={onChangeBatchLayout}
+          />
         )}
       </div>
     </aside>

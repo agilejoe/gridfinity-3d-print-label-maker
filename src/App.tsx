@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CONFIG, QUICK_TEMPLATES } from './data/presets';
-import { HardwareIcon, LabelConfig } from './types';
+import { BatchItem, BatchLayoutOptions, HardwareIcon, LabelConfig } from './types';
 import { generateLabel } from './lib/geometry';
+import {
+  DEFAULT_BATCH_LAYOUT,
+  cloneConfig,
+  createBatchId,
+  generateBatchPlate,
+  parseBulkLabels,
+} from './lib/batch';
 import { exportTo3MF, exportToSTL } from './lib/export';
 import { isRunningInOrcaSlicer, onOrcaMessage } from './lib/orcaBridge';
 import { evaluatePrintability } from './lib/printability';
@@ -15,9 +22,34 @@ import {
   RotateCcw,
   Ruler,
   Printer,
+  Plus,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'gridfinity-3d-label-config-v1';
+const BATCH_STORAGE_KEY = 'gridfinity-3d-label-batch-v1';
+const BATCH_LAYOUT_KEY = 'gridfinity-3d-label-batch-layout-v1';
+
+function loadInitialBatch(): BatchItem[] {
+  try {
+    const saved = localStorage.getItem(BATCH_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved) as BatchItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadInitialBatchLayout(): BatchLayoutOptions {
+  try {
+    const saved = localStorage.getItem(BATCH_LAYOUT_KEY);
+    if (!saved) return DEFAULT_BATCH_LAYOUT;
+    const parsed = JSON.parse(saved) as Partial<BatchLayoutOptions>;
+    return { ...DEFAULT_BATCH_LAYOUT, ...parsed };
+  } catch {
+    return DEFAULT_BATCH_LAYOUT;
+  }
+}
 
 function loadInitialConfig(): LabelConfig {
   try {
@@ -45,9 +77,28 @@ function loadInitialConfig(): LabelConfig {
 
 export function App() {
   const [config, setConfig] = useState<LabelConfig>(loadInitialConfig);
+  const [batchItems, setBatchItems] = useState<BatchItem[]>(loadInitialBatch);
+  const [batchLayout, setBatchLayout] = useState<BatchLayoutOptions>(loadInitialBatchLayout);
+  const [viewMode, setViewMode] = useState<'single' | 'batch'>('single');
   const [exporting, setExporting] = useState<'stl' | '3mf' | 'plate' | null>(null);
   const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(batchItems));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [batchItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BATCH_LAYOUT_KEY, JSON.stringify(batchLayout));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [batchLayout]);
 
   useEffect(() => {
     if (!inOrca) return;
@@ -87,6 +138,23 @@ export function App() {
     };
   }, [generatedLabel]);
 
+  const batchPlate = useMemo(
+    () => (viewMode === 'batch' ? generateBatchPlate(batchItems, batchLayout) : null),
+    [viewMode, batchItems, batchLayout]
+  );
+
+  useEffect(() => {
+    if (!batchPlate) return;
+    return () => {
+      batchPlate.label.parts.forEach((p) => p.geometry.dispose());
+    };
+  }, [batchPlate]);
+
+  const activeLabel =
+    viewMode === 'batch' && batchPlate && batchItems.length > 0
+      ? batchPlate.label
+      : generatedLabel;
+
   const printabilityChecks = useMemo(
     () =>
       evaluatePrintability({
@@ -120,12 +188,65 @@ export function App() {
     }));
   };
 
-  const filenameBase = `gridfinity-${config.binPreset}-${config.primaryText || 'label'}`;
+  const handleAddCurrentToBatch = () => {
+    setBatchItems((prev) => [...prev, { id: createBatchId(), config: cloneConfig(config) }]);
+    setOrcaNotice({
+      kind: 'ok',
+      text: `Added "${config.primaryText || 'label'}" to batch (${batchItems.length + 1} queued)`,
+    });
+    setTimeout(() => setOrcaNotice(null), 2200);
+  };
+
+  const handleBulkAddBatch = (rawText: string): number => {
+    const parsed = parseBulkLabels(rawText, config);
+    if (parsed.length > 0) {
+      setBatchItems((prev) => [...prev, ...parsed]);
+      setViewMode('batch');
+    }
+    return parsed.length;
+  };
+
+  const handleLoadBatchItem = (item: BatchItem) => {
+    setConfig(cloneConfig(item.config));
+  };
+
+  const handleDuplicateBatchItem = (item: BatchItem) => {
+    setBatchItems((prev) => {
+      const idx = prev.findIndex((x) => x.id === item.id);
+      const copy: BatchItem = { id: createBatchId(), config: cloneConfig(item.config) };
+      if (idx === -1) return [...prev, copy];
+      const next = prev.slice();
+      next.splice(idx + 1, 0, copy);
+      return next;
+    });
+  };
+
+  const handleRemoveBatchItem = (id: string) => {
+    setBatchItems((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      if (next.length === 0) setViewMode('single');
+      return next;
+    });
+  };
+
+  const handleClearBatch = () => {
+    setBatchItems([]);
+    setViewMode('single');
+  };
+
+  const handleChangeBatchLayout = (patch: Partial<BatchLayoutOptions>) => {
+    setBatchLayout((prev) => ({ ...prev, ...patch }));
+  };
+
+  const isBatchExport = viewMode === 'batch' && batchItems.length > 0;
+  const filenameBase = isBatchExport
+    ? `gridfinity-batch-${batchItems.length}-labels`
+    : `gridfinity-${config.binPreset}-${config.primaryText || 'label'}`;
 
   const handleExportSTL = async () => {
     setExporting('stl');
     try {
-      await exportToSTL(generatedLabel, filenameBase, !inOrca);
+      await exportToSTL(activeLabel, filenameBase, !inOrca);
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -134,7 +255,7 @@ export function App() {
   const handleExport3MF = async () => {
     setExporting('3mf');
     try {
-      await exportTo3MF(generatedLabel, filenameBase, !inOrca);
+      await exportTo3MF(activeLabel, filenameBase, !inOrca);
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -143,7 +264,7 @@ export function App() {
   const handleAddToBuildPlate = async () => {
     setExporting('plate');
     try {
-      await exportTo3MF(generatedLabel, filenameBase, true);
+      await exportTo3MF(activeLabel, filenameBase, true);
     } finally {
       setTimeout(() => setExporting(null), 350);
     }
@@ -185,6 +306,14 @@ export function App() {
         {/* Export Actions */}
         <div className="flex items-center gap-2">
           <button
+            onClick={handleAddCurrentToBatch}
+            className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+            title="Add current label to batch plate"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Queue{batchItems.length > 0 ? ` (${batchItems.length})` : ''}
+          </button>
+          <button
             onClick={() => setConfig(DEFAULT_CONFIG)}
             className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
             title="Reset to defaults"
@@ -198,7 +327,7 @@ export function App() {
             className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-700 disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5" />
-            {exporting === 'stl' ? 'Exporting...' : 'Export STL'}
+            {exporting === 'stl' ? 'Exporting...' : isBatchExport ? 'Plate STL' : 'Export STL'}
           </button>
           <button
             onClick={handleExport3MF}
@@ -210,7 +339,15 @@ export function App() {
             }
           >
             <Download className="h-3.5 w-3.5" />
-            {exporting === '3mf' ? 'Building 3MF...' : inOrca ? 'Save 3MF' : 'Export 3MF (AMS)'}
+            {exporting === '3mf'
+              ? 'Building 3MF...'
+              : inOrca
+                ? isBatchExport
+                  ? 'Save Plate 3MF'
+                  : 'Save 3MF'
+                : isBatchExport
+                  ? `Export Plate 3MF (${batchItems.length})`
+                  : 'Export 3MF (AMS)'}
           </button>
           {inOrca && (
             <button
@@ -219,7 +356,11 @@ export function App() {
               className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60"
             >
               <Printer className="h-3.5 w-3.5" />
-              {exporting === 'plate' ? 'Adding...' : 'Add to Build Plate'}
+              {exporting === 'plate'
+                ? 'Adding...'
+                : isBatchExport
+                  ? `Add Plate (${batchItems.length})`
+                  : 'Add to Build Plate'}
             </button>
           )}
         </div>
@@ -234,9 +375,49 @@ export function App() {
           onChange={updateConfig}
           onColorChange={updateColor}
           onSelectIcon={handleSelectIcon}
+          batchItems={batchItems}
+          batchLayout={batchLayout}
+          batchFitsOnPlate={batchPlate?.fitsOnPlate ?? true}
+          batchUsedWidth={batchPlate?.usedWidth ?? 0}
+          batchUsedDepth={batchPlate?.usedDepth ?? 0}
+          batchRowCount={batchPlate?.rowCount ?? 0}
+          onAddCurrentToBatch={handleAddCurrentToBatch}
+          onBulkAddBatch={handleBulkAddBatch}
+          onLoadBatchItem={handleLoadBatchItem}
+          onDuplicateBatchItem={handleDuplicateBatchItem}
+          onRemoveBatchItem={handleRemoveBatchItem}
+          onClearBatch={handleClearBatch}
+          onChangeBatchLayout={handleChangeBatchLayout}
+          onViewModeChange={setViewMode}
         />
 
         <main className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden">
+          {batchItems.length > 0 && (
+            <div className="absolute left-4 top-12 z-10 flex items-center gap-1 rounded-xl border border-zinc-800/90 bg-zinc-900/85 p-1 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setViewMode('single')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  viewMode === 'single'
+                    ? 'bg-zinc-800 text-amber-400'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Single
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('batch')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  viewMode === 'batch'
+                    ? 'bg-zinc-800 text-amber-400'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Plate ({batchItems.length})
+              </button>
+            </div>
+          )}
           {orcaNotice && (
             <div
               className={`absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
@@ -249,7 +430,7 @@ export function App() {
             </div>
           )}
           <div className="min-h-0 flex-1">
-            <LabelViewport label={generatedLabel} reliefStyle={config.reliefStyle} />
+            <LabelViewport label={activeLabel} reliefStyle={config.reliefStyle} />
           </div>
 
           {/* Bottom Spec & Printability Strip */}
@@ -257,25 +438,29 @@ export function App() {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-200">
                 <Ruler className="h-3.5 w-3.5 text-amber-400" />
-                {generatedLabel.dimensions.width.toFixed(1)} ×{' '}
-                {generatedLabel.dimensions.height.toFixed(1)} ×{' '}
-                {generatedLabel.dimensions.totalThickness.toFixed(2)} mm
+                {activeLabel.dimensions.width.toFixed(1)} ×{' '}
+                {activeLabel.dimensions.height.toFixed(1)} ×{' '}
+                {activeLabel.dimensions.totalThickness.toFixed(2)} mm
               </div>
               <div className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-                {generatedLabel.parts.length} parts in 3MF
+                {activeLabel.parts.length} parts in 3MF
               </div>
               <div className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-                {config.mountStyle === 'slide-tab'
-                  ? 'Slide-in Tab'
-                  : config.mountStyle === 'angled'
-                    ? `Angled ${config.wedgeAngle}°`
-                    : 'Flat Plate'}{' '}
-                ·{' '}
-                {config.reliefStyle === 'inlay'
-                  ? 'Flush Inlay'
-                  : config.reliefStyle === 'embossed'
-                    ? 'Embossed'
-                    : 'Debossed'}
+                {isBatchExport
+                  ? `Batch Plate · ${batchItems.length} labels`
+                  : `${
+                      config.mountStyle === 'slide-tab'
+                        ? 'Slide-in Tab'
+                        : config.mountStyle === 'angled'
+                          ? `Angled ${config.wedgeAngle}°`
+                          : 'Flat Plate'
+                    } · ${
+                      config.reliefStyle === 'inlay'
+                        ? 'Flush Inlay'
+                        : config.reliefStyle === 'embossed'
+                          ? 'Embossed'
+                          : 'Debossed'
+                    }`}
               </div>
             </div>
 

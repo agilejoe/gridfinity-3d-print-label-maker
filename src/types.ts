@@ -94,3 +94,14 @@ export interface PrintabilityCheck {
   level: 'ok' | 'warn';
   message: string;
 }
+
+export interface BatchItem {
+  id: string;
+  config: LabelConfig;
+}
+
+export interface BatchLayoutOptions {
+  plateWidth: number; // mm (e.g., 180, 256, 330)
+  plateDepth: number; // mm (e.g., 180, 256, 320)
+  gap: number; // mm between labels
+}

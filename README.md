@@ -32,10 +32,11 @@ A 100% client-side web app for designing and exporting **3D-printable Gridfinity
     - **Barlow Condensed Bold** — fits longer names on `1U` (36 mm) labels without shrinking height.
   - Primary + optional secondary line (ISO/DIN code or specs), auto-fit sizing, and 4 layouts (`Icon Left`, `Icon Right`, `Stacked`, `Text Only`).
 
-- **Live 3D Preview & Export**
-  - Interactive Z-up Three.js viewport with build-plate grid (`Z = 0`), studio lighting, shadows, and camera presets (`Iso`, `Top`, `Front`, `Side`, `Reset`).
+- **Live 3D Preview, Batch Plate & Export**
+  - Interactive Z-up Three.js viewport with build-plate grid (`Z = 0`), studio lighting, shadows, auto-framing, and camera presets (`Iso`, `Top`, `Front`, `Side`, `Reset`).
+  - **Batch Mode (v0.3)**: Queue multiple labels with **+ Queue** or paste a **bulk list** (`Label, Subtitle, icon-id`), preview the packed **build plate grid** in 3D (`180×180`, `256×256`, `330×320 mm` with configurable spacing), load/duplicate/remove items, and export the entire plate as one multi-color **3MF** or **STL**.
   - Live dimensions, part count, and nozzle-aware printability checks.
-  - **Export 3MF (AMS)** — valid Core 3MF archive with separate named objects (`Base Plate`, `Border Frame`, `Hardware Icon`, `Label Text`) and filament display colors.
+  - **Export 3MF (AMS)** — valid Core 3MF archive with separate named objects (`Base Plate`, `Border Frame`, `Hardware Icon`, `Label Text`), filament display colors, and `Metadata/model_settings.config` extruder assignments for OrcaSlicer/Bambu Studio.
   - **Export STL** — combined binary STL flat on `Z = 0` in millimeters.
 
 ## Getting Started
