@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import pkg from '../package.json';
-import { DEFAULT_CONFIG, QUICK_TEMPLATES } from './data/presets';
+import { COLOR_PROFILES, ColorProfile, DEFAULT_CONFIG, QUICK_TEMPLATES } from './data/presets';
 import { BatchItem, BatchLayoutOptions, HardwareIcon, LabelConfig } from './types';
 import { generateLabel } from './lib/geometry';
 import {
@@ -72,6 +72,7 @@ function CoffeeCupIcon({ className = 'h-5 w-4' }: { className?: string }) {
 const STORAGE_KEY = 'gridfinity-3d-label-config-v1';
 const BATCH_STORAGE_KEY = 'gridfinity-3d-label-batch-v1';
 const BATCH_LAYOUT_KEY = 'gridfinity-3d-label-batch-layout-v1';
+const CUSTOM_COLORS_KEY = 'gridfinity-3d-label-custom-colors-v1';
 const ONBOARDING_SEEN_KEY = 'gridfinity-3d-label-onboarding-seen-v1';
 
 const STARTER_BATCH_TEXT = `M3x8, DIN 912, socket-head
@@ -134,10 +135,29 @@ function loadInitialConfig(): LabelConfig {
   }
 }
 
+function loadInitialCustomColorProfiles(): ColorProfile[] {
+  try {
+    const saved = localStorage.getItem(CUSTOM_COLORS_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved) as ColorProfile[];
+    return Array.isArray(parsed)
+      ? parsed.filter((p) => p && typeof p.name === 'string' && p.colors?.base).map((p) => ({
+          ...p,
+          isCustom: true,
+        }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export function App() {
   const [config, setConfig] = useState<LabelConfig>(loadInitialConfig);
   const [batchItems, setBatchItems] = useState<BatchItem[]>(loadInitialBatch);
   const [batchLayout, setBatchLayout] = useState<BatchLayoutOptions>(loadInitialBatchLayout);
+  const [customColorProfiles, setCustomColorProfiles] = useState<ColorProfile[]>(
+    loadInitialCustomColorProfiles
+  );
   const [viewMode, setViewMode] = useState<'single' | 'batch'>('single');
   const [activeTab, setActiveTab] = useState<TabId>('type');
   const [showQuickStart, setShowQuickStart] = useState<boolean>(shouldShowQuickStart);
@@ -266,6 +286,14 @@ export function App() {
       // Ignore storage quota issues
     }
   }, [batchLayout]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(customColorProfiles));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [customColorProfiles]);
 
   useEffect(() => {
     if (!inOrca) return;
@@ -456,6 +484,53 @@ export function App() {
     });
     setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
   };
+
+  const handleSaveColorProfile = (name: string, colors: LabelConfig['colors']) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const lower = trimmed.toLowerCase();
+    const existing = customColorProfiles.find((p) => p.name.toLowerCase() === lower);
+    if (existing) {
+      setCustomColorProfiles((prev) =>
+        prev.map((p) =>
+          p.id === existing.id ? { ...p, name: trimmed, colors: { ...colors }, isCustom: true } : p
+        )
+      );
+      setOrcaNotice({ kind: 'ok', text: `Updated color profile "${trimmed}".` });
+    } else {
+      const profile: ColorProfile = {
+        id: `custom-${Date.now()}`,
+        name: trimmed,
+        description: 'Custom saved profile',
+        colors: { ...colors },
+        isCustom: true,
+      };
+      setCustomColorProfiles((prev) => [...prev, profile]);
+      setOrcaNotice({ kind: 'ok', text: `Saved color profile "${trimmed}".` });
+    }
+    setTimeout(() => setOrcaNotice(null), 3500);
+  };
+
+  const handleDeleteColorProfile = (id: string) => {
+    const target = customColorProfiles.find((p) => p.id === id);
+    if (!target) return;
+    const previous = customColorProfiles;
+    setCustomColorProfiles((prev) => prev.filter((p) => p.id !== id));
+    setOrcaNotice({
+      kind: 'ok',
+      text: `Deleted profile "${target.name}".`,
+      undoAction: () => {
+        setCustomColorProfiles(previous);
+        setOrcaNotice(null);
+      },
+    });
+    setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
+  };
+
+  const allColorProfiles = useMemo(
+    () => [...COLOR_PROFILES, ...customColorProfiles],
+    [customColorProfiles]
+  );
 
   const handleChangeBatchLayout = (patch: Partial<BatchLayoutOptions>) => {
     setBatchLayout((prev) => ({ ...prev, ...patch }));
@@ -706,6 +781,9 @@ export function App() {
           onRemoveBatchItem={handleRemoveBatchItem}
           onClearBatch={handleClearBatch}
           onApplyColorsToBatch={handleApplyColorsToBatch}
+          colorProfiles={allColorProfiles}
+          onSaveColorProfile={handleSaveColorProfile}
+          onDeleteColorProfile={handleDeleteColorProfile}
           onChangeBatchLayout={handleChangeBatchLayout}
           onViewModeChange={setViewMode}
           activeTab={activeTab}

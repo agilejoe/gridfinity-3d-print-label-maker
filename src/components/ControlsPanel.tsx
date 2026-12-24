@@ -10,7 +10,7 @@ import {
   MountStyle,
   ReliefStyle,
 } from '../types';
-import { COLOR_PROFILES, FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
+import { ColorProfile, FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
 import { IconPicker } from './IconPicker';
 import { BatchPanel } from './BatchPanel';
 import { HelpTip } from './HelpTip';
@@ -25,6 +25,7 @@ import {
   HelpCircle,
   X,
   LayoutGrid,
+  Plus,
 } from 'lucide-react';
 
 interface ControlsPanelProps {
@@ -47,6 +48,9 @@ interface ControlsPanelProps {
   onRemoveBatchItem: (id: string) => void;
   onClearBatch: () => void;
   onApplyColorsToBatch: (colors: LabelConfig['colors'], profileName?: string) => void;
+  colorProfiles: ColorProfile[];
+  onSaveColorProfile: (name: string, colors: LabelConfig['colors']) => void;
+  onDeleteColorProfile: (id: string) => void;
   onChangeBatchLayout: (patch: Partial<BatchLayoutOptions>) => void;
   onViewModeChange: (mode: 'single' | 'batch') => void;
   activeTab?: TabId;
@@ -155,6 +159,9 @@ export function ControlsPanel({
   onRemoveBatchItem,
   onClearBatch,
   onApplyColorsToBatch,
+  colorProfiles,
+  onSaveColorProfile,
+  onDeleteColorProfile,
   onChangeBatchLayout,
   onViewModeChange,
   activeTab: controlledTab,
@@ -168,6 +175,8 @@ export function ControlsPanel({
   };
   const [dimensionsOpen, setDimensionsOpen] = useState(false);
   const [fontHelpOpen, setFontHelpOpen] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileName, setProfileName] = useState('');
 
   const switchTab = (tab: TabId) => {
     setActiveTab(tab);
@@ -803,41 +812,119 @@ export function ControlsPanel({
 
             {/* Quick Color Profiles */}
             <section className="space-y-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Color Profiles
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Color Profiles
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSavingProfile((v) => !v);
+                    setProfileName('');
+                  }}
+                  className="flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 transition hover:border-amber-500/60 hover:text-amber-300"
+                >
+                  {savingProfile ? (
+                    <>
+                      <X className="h-3 w-3" />
+                      Cancel
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3 w-3" />
+                      Save Current
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {savingProfile && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!profileName.trim()) return;
+                    onSaveColorProfile(profileName, config.colors);
+                    setProfileName('');
+                    setSavingProfile(false);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-zinc-900/80 p-2"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={28}
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setSavingProfile(false);
+                        setProfileName('');
+                      }
+                    }}
+                    placeholder="Profile name (e.g. Workshop Red)"
+                    className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!profileName.trim()}
+                    className="shrink-0 rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-zinc-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {colorProfiles.some(
+                      (p) => p.isCustom && p.name.toLowerCase() === profileName.trim().toLowerCase()
+                    )
+                      ? 'Update'
+                      : 'Save'}
+                  </button>
+                </form>
+              )}
+
               <div className="grid grid-cols-2 gap-1.5">
-                {COLOR_PROFILES.map((profile) => {
+                {colorProfiles.map((profile) => {
                   const isActive =
                     config.colors.base.toLowerCase() === profile.colors.base.toLowerCase() &&
                     config.colors.text.toLowerCase() === profile.colors.text.toLowerCase() &&
                     config.colors.icon.toLowerCase() === profile.colors.icon.toLowerCase() &&
                     config.colors.border.toLowerCase() === profile.colors.border.toLowerCase();
                   return (
-                    <button
+                    <div
                       key={profile.id}
-                      type="button"
-                      title={profile.description}
-                      onClick={() => onChange({ colors: { ...profile.colors } })}
-                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                      className={`group flex items-center rounded-lg border transition ${
                         isActive
                           ? 'border-amber-500 bg-amber-500/15 text-amber-200'
                           : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900'
                       }`}
                     >
-                      <span className="flex shrink-0 -space-x-1">
-                        {[profile.colors.base, profile.colors.text, profile.colors.icon].map(
-                          (hex, idx) => (
-                            <span
-                              key={`${profile.id}-${idx}`}
-                              style={{ backgroundColor: hex }}
-                              className="h-3.5 w-3.5 rounded-full border border-zinc-950 ring-1 ring-white/15"
-                            />
-                          )
-                        )}
-                      </span>
-                      <span className="truncate text-[11px] font-semibold">{profile.name}</span>
-                    </button>
+                      <button
+                        type="button"
+                        title={profile.description}
+                        onClick={() => onChange({ colors: { ...profile.colors } })}
+                        className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left"
+                      >
+                        <span className="flex shrink-0 -space-x-1">
+                          {[profile.colors.base, profile.colors.text, profile.colors.icon].map(
+                            (hex, idx) => (
+                              <span
+                                key={`${profile.id}-${idx}`}
+                                style={{ backgroundColor: hex }}
+                                className="h-3.5 w-3.5 rounded-full border border-zinc-950 ring-1 ring-white/15"
+                              />
+                            )
+                          )}
+                        </span>
+                        <span className="truncate text-[11px] font-semibold">{profile.name}</span>
+                      </button>
+                      {profile.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteColorProfile(profile.id)}
+                          aria-label={`Delete ${profile.name}`}
+                          title={`Delete "${profile.name}"`}
+                          className="mr-1 rounded p-1 text-zinc-500 transition hover:bg-zinc-800 hover:text-red-300"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -1186,6 +1273,7 @@ export function ControlsPanel({
             onRemoveItem={onRemoveBatchItem}
             onClearAll={onClearBatch}
             onApplyColors={onApplyColorsToBatch}
+            colorProfiles={colorProfiles}
             onChangeLayout={onChangeBatchLayout}
           />
         )}

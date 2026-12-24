@@ -47,6 +47,7 @@ export interface ColorProfile {
   name: string;
   description: string;
   colors: LabelConfig['colors'];
+  isCustom?: boolean;
 }
 
 export const COLOR_PROFILES: ColorProfile[] = [

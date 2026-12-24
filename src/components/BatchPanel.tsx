@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { BatchItem, BatchLayoutOptions, LabelConfig } from '../types';
 import { PLATE_PRESETS, previewBulkLabels } from '../lib/batch';
-import { COLOR_PROFILES } from '../data/presets';
+import { ColorProfile } from '../data/presets';
 import { HARDWARE_ICONS, getIconById } from '../data/icons';
 import {
   Plus,
@@ -34,6 +34,7 @@ interface BatchPanelProps {
   onRemoveItem: (id: string) => void;
   onClearAll: () => void;
   onApplyColors: (colors: LabelConfig['colors'], profileName?: string) => void;
+  colorProfiles: ColorProfile[];
   onChangeLayout: (patch: Partial<BatchLayoutOptions>) => void;
 }
 
@@ -58,6 +59,7 @@ export function BatchPanel({
   onRemoveItem,
   onClearAll,
   onApplyColors,
+  colorProfiles,
   onChangeLayout,
 }: BatchPanelProps) {
   const [bulkOpen, setBulkOpen] = useState(items.length === 0);
@@ -358,7 +360,7 @@ export function BatchPanel({
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
-            {COLOR_PROFILES.map((profile) => {
+            {colorProfiles.map((profile) => {
               const allMatch = items.every(
                 (it) =>
                   it.config.colors.base.toLowerCase() === profile.colors.base.toLowerCase() &&
