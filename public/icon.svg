@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <!-- Subtle top & bottom slide-in flange shoulders -->
+  <rect x="4" y="13" width="56" height="38" rx="7" fill="#3F444D"/>
+  <!-- Outer amber border frame -->
+  <rect x="2" y="16" width="60" height="32" rx="7" fill="#F59E0B"/>
+  <!-- Inner dark label plate -->
+  <rect x="7" y="21" width="50" height="22" rx="3.5" fill="#1E1F22"/>
+  <!-- Bold screw/bolt icon on the left -->
+  <rect x="11.5" y="26.5" width="5.5" height="11" rx="1.4" fill="#F59E0B"/>
+  <rect x="17.5" y="29" width="8.5" height="6" rx="1.2" fill="#F59E0B"/>
+  <!-- Primary bold white text bar -->
+  <rect x="30" y="25.5" width="22" height="5.5" rx="2" fill="#F4F4F5"/>
+  <!-- Secondary DIN subtitle bar -->
+  <rect x="30" y="34" width="14.5" height="4" rx="1.6" fill="#A1A1AA"/>
+</svg>

@@ -86,6 +86,10 @@ htmlRaw = htmlRaw.replace(
     '\n</style>'
 );
 
+const iconPath = path.join(root, 'public', 'icon.svg');
+const iconSvg = fs.existsSync(iconPath) ? fs.readFileSync(iconPath, 'utf8') : '';
+const iconB64 = Buffer.from(iconSvg, 'utf8').toString('base64');
+
 const htmlB64 = Buffer.from(htmlRaw, 'utf8').toString('base64');
 
 // Wrap base64 neatly so the generated Python file stays readable in editors/git
@@ -132,6 +136,8 @@ _HTML_B64 = """
 ${wrappedB64}
 """
 
+_ICON_B64 = "${iconB64}"
+
 _PAGE_HTML = None
 
 
@@ -140,6 +146,25 @@ def _get_page_html() -> str:
     if _PAGE_HTML is None:
         _PAGE_HTML = base64.b64decode(_HTML_B64).decode("utf-8")
     return _PAGE_HTML
+
+
+def _get_icon_path() -> str:
+    if not _ICON_B64:
+        return ""
+    try:
+        out_dir = _get_output_dir()
+        icon_file = os.path.join(out_dir, "gridfinity_labels_icon.svg")
+        raw = base64.b64decode(_ICON_B64)
+        should_write = not os.path.exists(icon_file)
+        if not should_write:
+            with open(icon_file, "rb") as f:
+                should_write = f.read() != raw
+        if should_write:
+            with open(icon_file, "wb") as f:
+                f.write(raw)
+        return icon_file
+    except Exception:
+        return ""
 
 
 def _safe_filename(name: str, fallback: str = "gridfinity-label.3mf") -> str:
@@ -252,7 +277,7 @@ if _PAGE_CAPABILITY_BASE is not None:
             return "Gridfinity Labels"
 
         def get_icon(self):
-            return "param_text"
+            return _get_icon_path()
 
         def get_ui(self):
             return _get_page_html()
