@@ -122,3 +122,12 @@ Other quick tips:
 This project and OrcaSlicer plugin are completely free. If you find it useful and want to support development:
 
 - [Buy me a coffee](https://www.buymeacoffee.com/ocampoj)
+
+## License & Font Credits
+
+Licensed under the [MIT License](LICENSE).
+
+Bundled 3D-printable fonts are licensed under the **SIL Open Font License 1.1**:
+- **Atkinson Hyperlegible** — Braille Institute
+- **B612** — Airbus / Intactile Design
+- **Barlow Condensed** — Jeremy Tribby
