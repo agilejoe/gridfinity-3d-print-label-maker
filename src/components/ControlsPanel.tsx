@@ -13,6 +13,7 @@ import {
 import { FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
 import { IconPicker } from './IconPicker';
 import { BatchPanel } from './BatchPanel';
+import { HelpTip } from './HelpTip';
 import {
   Layers,
   Wrench,
@@ -47,9 +48,11 @@ interface ControlsPanelProps {
   onClearBatch: () => void;
   onChangeBatchLayout: (patch: Partial<BatchLayoutOptions>) => void;
   onViewModeChange: (mode: 'single' | 'batch') => void;
+  activeTab?: TabId;
+  onTabChange?: (tab: TabId) => void;
 }
 
-type TabId = 'type' | 'hardware' | 'label' | 'batch';
+export type TabId = 'type' | 'hardware' | 'label' | 'batch';
 
 function SliderField({
   label,
@@ -152,8 +155,15 @@ export function ControlsPanel({
   onClearBatch,
   onChangeBatchLayout,
   onViewModeChange,
+  activeTab: controlledTab,
+  onTabChange,
 }: ControlsPanelProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('type');
+  const [internalTab, setInternalTab] = useState<TabId>('type');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: TabId) => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
   const [dimensionsOpen, setDimensionsOpen] = useState(false);
   const [fontHelpOpen, setFontHelpOpen] = useState(false);
 
@@ -167,15 +177,15 @@ export function ControlsPanel({
   };
 
   const mountOptions: { id: MountStyle; title: string; desc: string }[] = [
-    { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Top/bottom rails' },
-    { id: 'flat', title: 'Flat Plate', desc: 'Tape or glue-on' },
-    { id: 'angled', title: 'Angled', desc: 'Tilted wedge face' },
+    { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Slides into bin lip' },
+    { id: 'flat', title: 'Flat Plate', desc: 'Tape or glue on' },
+    { id: 'angled', title: 'Angled', desc: 'Tilted easy-read' },
   ];
 
   const reliefOptions: { id: ReliefStyle; title: string; desc: string }[] = [
-    { id: 'inlay', title: 'Flush Inlay', desc: 'Best for AMS 3MF' },
-    { id: 'embossed', title: 'Embossed', desc: 'Raised / swap layer' },
-    { id: 'debossed', title: 'Debossed', desc: 'Recessed groove' },
+    { id: 'inlay', title: 'Flush Inlay', desc: 'Smooth multi-color' },
+    { id: 'embossed', title: 'Embossed', desc: 'Raised · 1 color ok' },
+    { id: 'debossed', title: 'Debossed', desc: 'Carved into plate' },
   ];
 
   const layoutOptions: { id: LayoutMode; title: string }[] = [
@@ -267,9 +277,25 @@ export function ControlsPanel({
           <>
             {/* Mounting Profile */}
             <section className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Mounting Style
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Mounting Style
+                </h3>
+                <HelpTip title="Which mount fits my bin?" align="right" widthClass="w-64">
+                  <p>
+                    <strong className="text-zinc-200">Slide-in Tab:</strong> For Gridfinity bins
+                    with a front label slot — prints flat with no supports.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-200">Flat Plate:</strong> Works on <em>any</em>{' '}
+                    bin using double-sided tape or glue.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-200">Angled:</strong> Slightly tilted face for
+                    drawers viewed from above.
+                  </p>
+                </HelpTip>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {mountOptions.map((opt) => (
                   <button
@@ -290,9 +316,25 @@ export function ControlsPanel({
 
             {/* Text & Icon Relief Style */}
             <section className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Print / Relief Style
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Print / Relief Style
+                </h3>
+                <HelpTip title="1-color vs. multi-color" align="right" widthClass="w-64">
+                  <p>
+                    <strong className="text-zinc-200">Flush Inlay:</strong> Best for multi-color
+                    printers (AMS/MMU). Print face-down for a smooth finish.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-200">Embossed:</strong> Easiest for 1-color
+                    printers. Optionally pause right above the base to swap filament color.
+                  </p>
+                  <p>
+                    <strong className="text-zinc-200">Debossed:</strong> Letters are carved into
+                    the plate — works in 1 color or multi-color.
+                  </p>
+                </HelpTip>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {reliefOptions.map((opt) => (
                   <button
@@ -313,9 +355,22 @@ export function ControlsPanel({
 
             {/* Gridfinity Bin Size Preset */}
             <section className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Bin Width Preset
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Bin Width Preset
+                </h3>
+                <HelpTip title="What does 1U / 2U / 3U mean?" align="right" widthClass="w-64">
+                  <p>
+                    Gridfinity bins are sized in <strong className="text-zinc-200">42 mm</strong>{' '}
+                    squares called units (<strong className="text-zinc-200">U</strong>).
+                  </p>
+                  <p>
+                    A <strong className="text-zinc-200">1U</strong> bin is 1 square wide (42 mm)
+                    and fits a <strong className="text-zinc-200">36 mm</strong> label. Choose{' '}
+                    <strong className="text-zinc-200">Custom</strong> to measure any other bin.
+                  </p>
+                </HelpTip>
+              </div>
               <div className="grid grid-cols-5 gap-1.5">
                 {SIZE_PRESETS.map((preset) => (
                   <button
@@ -574,9 +629,21 @@ export function ControlsPanel({
         {activeTab === 'hardware' && (
           <>
             <section className="space-y-3">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Choose Hardware / Icon
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Choose Hardware / Icon
+                </h3>
+                <HelpTip title="About icons & IDs" align="right" widthClass="w-60">
+                  <p>
+                    Icons are completely optional — choose <strong className="text-zinc-200">No Icon</strong>{' '}
+                    for text-only labels.
+                  </p>
+                  <p>
+                    Hover any card and click <strong className="text-zinc-200">Copy</strong> to
+                    grab its short ID for <strong className="text-zinc-200">Batch Mode</strong>.
+                  </p>
+                </HelpTip>
+              </div>
               <IconPicker
                 selectedId={config.iconId}
                 customSvg={config.customSvg}

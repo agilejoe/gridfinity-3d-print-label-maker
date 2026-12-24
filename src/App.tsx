@@ -13,8 +13,9 @@ import {
 import { exportTo3MF, exportToSTL } from './lib/export';
 import { isRunningInOrcaSlicer, onOrcaMessage } from './lib/orcaBridge';
 import { evaluatePrintability } from './lib/printability';
-import { ControlsPanel } from './components/ControlsPanel';
+import { ControlsPanel, TabId } from './components/ControlsPanel';
 import { LabelViewport } from './components/LabelViewport';
+import { QuickStartModal, StarterChoice } from './components/QuickStartModal';
 import {
   Download,
   Box,
@@ -71,6 +72,21 @@ function CoffeeCupIcon({ className = 'h-5 w-4' }: { className?: string }) {
 const STORAGE_KEY = 'gridfinity-3d-label-config-v1';
 const BATCH_STORAGE_KEY = 'gridfinity-3d-label-batch-v1';
 const BATCH_LAYOUT_KEY = 'gridfinity-3d-label-batch-layout-v1';
+const ONBOARDING_SEEN_KEY = 'gridfinity-3d-label-onboarding-seen-v1';
+
+const STARTER_BATCH_TEXT = `M3x8, DIN 912, socket-head
+M3x10, DIN 912, socket-head
+M3x12, DIN 912, socket-head
+M3 NUT, DIN 934, hex-nut
+M3 WASH, DIN 125, flat-washer`;
+
+function shouldShowQuickStart(): boolean {
+  try {
+    return localStorage.getItem(ONBOARDING_SEEN_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
 
 function loadInitialBatch(): BatchItem[] {
   try {
@@ -123,6 +139,8 @@ export function App() {
   const [batchItems, setBatchItems] = useState<BatchItem[]>(loadInitialBatch);
   const [batchLayout, setBatchLayout] = useState<BatchLayoutOptions>(loadInitialBatchLayout);
   const [viewMode, setViewMode] = useState<'single' | 'batch'>('single');
+  const [activeTab, setActiveTab] = useState<TabId>('type');
+  const [showQuickStart, setShowQuickStart] = useState<boolean>(shouldShowQuickStart);
   const [exporting, setExporting] = useState<'stl' | '3mf' | 'plate' | null>(null);
   const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [exportHelpOpen, setExportHelpOpen] = useState(false);
@@ -130,6 +148,72 @@ export function App() {
   const [supportCopied, setSupportCopied] = useState(false);
   const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
   const SUPPORT_URL = 'https://www.buymeacoffee.com/ocampoj';
+
+  const dismissQuickStart = (dontShowAgain: boolean) => {
+    setShowQuickStart(false);
+    if (dontShowAgain) {
+      try {
+        localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  };
+
+  const handleQuickStartChoice = (choice: StarterChoice) => {
+    dismissQuickStart(true);
+    if (choice === 'single-color') {
+      setConfig((prev) => ({
+        ...prev,
+        mountStyle: 'flat',
+        reliefStyle: 'embossed',
+      }));
+      setActiveTab('type');
+      setViewMode('single');
+      setOrcaNotice({
+        kind: 'ok',
+        text: 'Ready for 1-color printing: Embossed + Flat Plate. Export STL when done.',
+      });
+      setTimeout(() => setOrcaNotice(null), 5000);
+    } else if (choice === 'multi-color') {
+      setConfig((prev) => ({
+        ...prev,
+        mountStyle: 'slide-tab',
+        reliefStyle: 'inlay',
+      }));
+      setActiveTab('type');
+      setViewMode('single');
+      setOrcaNotice({
+        kind: 'ok',
+        text: 'Ready for multi-color AMS/MMU: Flush Inlay + Slide-in Tab. Export 3MF when done.',
+      });
+      setTimeout(() => setOrcaNotice(null), 5000);
+    } else {
+      if (batchItems.length === 0) {
+        const starter = parseBulkLabels(STARTER_BATCH_TEXT, config);
+        setBatchItems(starter);
+      }
+      setActiveTab('batch');
+      setViewMode('batch');
+      setOrcaNotice({
+        kind: 'ok',
+        text: 'Loaded a starter batch — click any row to edit, or export the whole plate.',
+      });
+      setTimeout(() => setOrcaNotice(null), 5000);
+    }
+  };
+
+  const showWebNextStepToast = (format: 'stl' | '3mf') => {
+    if (inOrca) return;
+    const tip =
+      config.reliefStyle === 'inlay'
+        ? `Downloaded .${format} — open in your slicer, assign colors, and print face-down.`
+        : config.reliefStyle === 'embossed'
+          ? `Downloaded .${format} — add a pause/color swap right above the base layer for 2 colors.`
+          : `Downloaded .${format} — open in your slicer and print as-is (carved letters).`;
+    setOrcaNotice({ kind: 'ok', text: tip });
+    setTimeout(() => setOrcaNotice(null), 6000);
+  };
 
   const handleCopySupportUrl = () => {
     navigator.clipboard?.writeText(SUPPORT_URL).catch(() => {});
@@ -300,6 +384,7 @@ export function App() {
     setExporting('stl');
     try {
       await exportToSTL(activeLabel, filenameBase, !inOrca);
+      showWebNextStepToast('stl');
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -312,6 +397,7 @@ export function App() {
         embedPrintSettings: config.embedPrintSettings,
         reliefStyle: config.reliefStyle,
       });
+      showWebNextStepToast('3mf');
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -370,6 +456,15 @@ export function App() {
         {/* Export Actions */}
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={() => setShowQuickStart(true)}
+            className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-300"
+            title="Open beginner Quick Start guide"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-amber-400" />
+            Guide
+          </button>
+          <button
             onClick={handleAddCurrentToBatch}
             className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
             title="Add current label to batch plate"
@@ -413,8 +508,8 @@ export function App() {
                   ? `Export Plate 3MF (${batchItems.length})`
                   : 'Export 3MF (AMS)'}
           </button>
-          {inOrca && (
-            <div className="relative flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
+            {inOrca && (
               <button
                 onClick={handleAddToBuildPlate}
                 disabled={exporting !== null}
@@ -428,35 +523,37 @@ export function App() {
                     ? `Open Plate (${batchItems.length})`
                     : 'Open as 3MF'}
               </button>
-              <button
-                type="button"
-                onClick={() => setExportHelpOpen((prev) => !prev)}
-                aria-expanded={exportHelpOpen}
-                aria-label="Export options help"
-                title="Which export option should I use?"
-                className={`rounded-lg border p-1.5 transition ${
-                  exportHelpOpen
-                    ? 'border-amber-500/60 bg-zinc-800 text-amber-400'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                }`}
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setExportHelpOpen((prev) => !prev)}
+              aria-expanded={exportHelpOpen}
+              aria-label="Export options help"
+              title="Which export option should I use?"
+              className={`rounded-lg border p-1.5 transition ${
+                exportHelpOpen
+                  ? 'border-amber-500/60 bg-zinc-800 text-amber-400'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              }`}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
 
-              {exportHelpOpen && (
-                <div className="absolute right-0 top-10 z-40 w-80 rounded-xl border border-zinc-700 bg-zinc-900 p-3.5 text-left text-[11px] leading-relaxed text-zinc-300 shadow-2xl">
-                  <button
-                    type="button"
-                    onClick={() => setExportHelpOpen(false)}
-                    aria-label="Close export help"
-                    className="absolute right-2.5 top-2.5 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                  <p className="pr-5 text-xs font-semibold text-amber-300">
-                    Which export option should I use?
-                  </p>
-                  <ul className="mt-2 space-y-2 text-zinc-400">
+            {exportHelpOpen && (
+              <div className="absolute right-0 top-10 z-40 w-80 rounded-xl border border-zinc-700 bg-zinc-900 p-3.5 text-left text-[11px] leading-relaxed text-zinc-300 shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => setExportHelpOpen(false)}
+                  aria-label="Close export help"
+                  className="absolute right-2.5 top-2.5 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+                <p className="pr-5 text-xs font-semibold text-amber-300">
+                  Which file should I export?
+                </p>
+                <ul className="mt-2 space-y-2 text-zinc-400">
+                  {inOrca && (
                     <li>
                       <span className="font-semibold text-zinc-100">Open as 3MF</span>{' '}
                       <span className="text-[10px] text-amber-400">(New window)</span>
@@ -464,28 +561,35 @@ export function App() {
                       Best for printing labels by themselves. Keeps multi-color filament slots and
                       per-object Arachne/ironing settings.
                     </li>
-                    <li>
-                      <span className="font-semibold text-zinc-100">Save 3MF</span>{' '}
-                      <span className="text-[10px] text-emerald-400">(Existing project)</span>
-                      <br />
-                      Already have a Gridfinity plate open? Save the file and drag it onto your
-                      existing plate so it merges cleanly as a multi-color object.
-                    </li>
-                    <li>
-                      <span className="font-semibold text-zinc-100">Export STL</span>{' '}
-                      <span className="text-[10px] text-zinc-400">(Geometry only)</span>
-                      <br />
-                      Single-color mesh for filament-swap prints or CAD remixing.
-                    </li>
-                  </ul>
+                  )}
+                  <li>
+                    <span className="font-semibold text-zinc-100">
+                      {inOrca ? 'Save 3MF' : 'Export 3MF (AMS)'}
+                    </span>{' '}
+                    <span className="text-[10px] text-emerald-400">(Multi-color)</span>
+                    <br />
+                    {inOrca
+                      ? 'Already have a Gridfinity plate open? Save the file and drag it onto your existing plate to merge cleanly.'
+                      : 'Best for Bambu Studio, OrcaSlicer, or PrusaSlicer. Keeps separate colors and recommended print settings.'}
+                  </li>
+                  <li>
+                    <span className="font-semibold text-zinc-100">Export STL</span>{' '}
+                    <span className="text-[10px] text-zinc-400">(1 color / universal)</span>
+                    <br />
+                    Simple single-color mesh. Works with every slicer, filament-swap pauses, or CAD
+                    remixing.
+                  </li>
+                </ul>
+                {inOrca && (
                   <p className="mt-2.5 border-t border-zinc-800 pt-2 text-[10px] text-zinc-500">
-                    Why a new window? OrcaSlicer treats opened <code className="text-zinc-400">.3mf</code>{' '}
-                    files as new projects rather than merging into the active tab.
+                    Why a new window? OrcaSlicer treats opened{' '}
+                    <code className="text-zinc-400">.3mf</code> files as new projects rather than
+                    merging into the active tab.
                   </p>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -512,6 +616,8 @@ export function App() {
           onClearBatch={handleClearBatch}
           onChangeBatchLayout={handleChangeBatchLayout}
           onViewModeChange={setViewMode}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
         />
 
         <main className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden">
@@ -695,6 +801,10 @@ export function App() {
           </footer>
         </main>
       </div>
+
+      {showQuickStart && (
+        <QuickStartModal onChoose={handleQuickStartChoice} onDismiss={dismissQuickStart} />
+      )}
     </div>
   );
 }
