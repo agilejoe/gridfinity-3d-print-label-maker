@@ -47,7 +47,10 @@ Always give the subagent **two sections**:
      - `M3x10, socket-head` (smart optional subtitle + matched icon)
      - `BAD, bogus-icon` (shows amber unknown-icon warning in live preview)
    - Open **Icon ID Reference** and verify clicking an icon chip inserts its ID.
-5. **Console Errors**
+5. **Novice-First Copy / Jargon Check**
+   - Read every **newly added or visible surface message** (headings, badges, inline warnings, toasts, buttons) as someone who has **never 3D printed**.
+   - Flag `WARN` for any unexplained jargon on the surface (e.g., `purge waste`, `swaps`, `multi-tool`, `Arachne`, `manifold`) that should be translated into plain real-world outcomes (time, plastic, ease) with technical terms moved into `?` HelpTips or collapsed accordions.
+6. **Console Errors**
    - Confirm zero uncaught JS console errors or WebGL errors.
 
 ## 3. Report Format

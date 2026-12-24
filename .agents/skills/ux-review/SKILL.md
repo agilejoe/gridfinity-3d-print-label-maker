@@ -5,7 +5,22 @@ description: Inductive UI and progressive-disclosure review checklist for design
 
 # Inductive UI & Progressive Disclosure Checklist
 
-Design every screen for a **first-time user** who has never heard of Gridfinity, `1U`, `AMS`, `DIN 912`, or `Arachne` — while keeping power users fast.
+**Core Guiding Principle:** Every screen, label, hint, toast, and error message defaults to a **novice who has never 3D printed** and **progressively discloses** detail for intermediate and expert makers.
+
+## 0. The Three Disclosure Layers (Always Map Every Feature)
+| Layer | Audience | What Belongs Here | Examples |
+| --- | --- | --- | --- |
+| **1. Surface** | Complete beginner | Real-world outcomes (time, plastic, look, ease), plain English, visual previews, 1 clear action | *"Much slower"*, *"Raised letters"*, *"Try 2-Color to save time"* |
+| **2. `?` HelpTip** | Curious / intermediate | Why it matters, trade-offs, quick tips | *"Most printers push every color through one nozzle..."* |
+| **3. Collapsed / Advanced** | Expert / power user | Exact mm, tolerances, slicer override keys, raw IDs | `Dimensions & Geometry`, `Arachne`, `elephant_foot_compensation`, `socket-head` |
+
+### Jargon Translation Table (Use Left Column on Surface)
+- `purge waste / filament swaps` → **extra plastic & longer print time**
+- `single-nozzle AMS/MMU` → **most home printers (1 nozzle)**
+- `multi-tool / tool-changer` → **printers with multiple nozzles**
+- `Embossed` / `Debossed` / `Flush Inlay` → pair with **Raised** / **Carved in** / **Flat & smooth**
+- `1U / 2U / 3U` → pair with **1 bin wide / 2 bins wide / 3 bins wide**
+- `non-manifold edges` → **mesh gap / print warning**
 
 ## 1. One Clear Task Per View or Dialog
 - State the exact question or goal in the heading (e.g., *"How will you print?"*).
