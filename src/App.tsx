@@ -163,10 +163,17 @@ export function App() {
   const handleQuickStartChoice = (choice: StarterChoice) => {
     dismissQuickStart(true);
     if (choice === 'single-color') {
+      const monoColor = '#64748b'; // Cool Gray makes embossed shadows pop clearly
       setConfig((prev) => ({
         ...prev,
         mountStyle: 'flat',
         reliefStyle: 'embossed',
+        colors: {
+          base: monoColor,
+          text: monoColor,
+          icon: monoColor,
+          border: monoColor,
+        },
       }));
       setActiveTab('type');
       setViewMode('single');
@@ -180,6 +187,12 @@ export function App() {
         ...prev,
         mountStyle: 'slide-tab',
         reliefStyle: 'inlay',
+        colors: {
+          base: '#1e1f22',
+          text: '#f4f4f5',
+          icon: '#f59e0b',
+          border: '#f59e0b',
+        },
       }));
       setActiveTab('type');
       setViewMode('single');
@@ -438,8 +451,8 @@ export function App() {
           </div>
         </div>
 
-        {/* Quick Templates */}
-        <div className="hidden items-center gap-1.5 2xl:flex">
+        {/* Quick Templates (only on extra-wide displays so export buttons never clip) */}
+        <div className="hidden items-center gap-1.5 min-[1680px]:flex">
           <span className="mr-1 text-[11px] font-medium text-zinc-500">Templates:</span>
           {QUICK_TEMPLATES.map((tpl) => (
             <button

@@ -596,9 +596,24 @@ export function ControlsPanel({
 
             {/* Filament Colors */}
             <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                <Palette className="h-3.5 w-3.5" />
-                Filament Colors (3MF AMS)
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <Palette className="h-3.5 w-3.5" />
+                  Filament Colors
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const mono = config.colors.base;
+                    onChange({
+                      colors: { base: mono, text: mono, icon: mono, border: mono },
+                    });
+                  }}
+                  title="Match all parts to Base Plate color for 1-color preview"
+                  className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-400 transition hover:border-amber-500/50 hover:text-amber-300"
+                >
+                  1-Color Match
+                </button>
               </div>
               <ColorRow
                 label="Base Plate"
