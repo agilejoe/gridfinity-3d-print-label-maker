@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import pkg from '../package.json';
 import { DEFAULT_CONFIG, QUICK_TEMPLATES } from './data/presets';
 import { BatchItem, BatchLayoutOptions, HardwareIcon, LabelConfig } from './types';
 import { generateLabel } from './lib/geometry';
@@ -279,9 +280,14 @@ export function App() {
             <Box className="h-5 w-5 stroke-[2.2]" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-white">
-              Gridfinity 3D Print Label Maker
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-bold tracking-tight text-white">
+                Gridfinity 3D Print Label Maker
+              </h1>
+              <span className="rounded-md border border-zinc-700/80 bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                v{pkg.version}
+              </span>
+            </div>
             <p className="text-[11px] text-zinc-400">
               Multi-color 3MF &amp; STL generator · Tuned for {config.nozzleDiameter} mm nozzle
             </p>
