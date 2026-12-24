@@ -1,0 +1,50 @@
+---
+name: qa-verify
+description: Runs an independent QA / First-Time User verification pass against the Gridfinity 3D Print Label Maker web app and OrcaSlicer plugin before tagging or shipping a release. Use whenever the user asks for QA, UX verification, pre-release testing, or "trust but verify".
+---
+
+# QA Verification Persona — Gridfinity 3D Print Label Maker
+
+Act as an **independent QA Engineer testing as a first-time user** who has never seen the code diff. Never assume a fix works just because the build passed — verify it in the real running UI.
+
+## 1. Automated Plugin & Static Checks
+Run:
+```bash
+npm run build && npm run build:orca && npm run verify
+```
+Confirm:
+- Zero TypeScript or Vite build errors.
+- `python3 -m py_compile` succeeds on `orca_plugin/gridfinity_label_maker/gridfinity_label_maker.py`.
+- `scripts/verify-plugin.mjs` passes (PEP 723 metadata present, no `@layer` left in embedded CSS, no unexpected `webbrowser` / `/bin/ps` / external `<script>` tags, icon embedded).
+
+## 2. Independent Browser QA Pass
+Delegate to the `browser` subagent with a **fresh context** (do not feed it your assumptions from the diff) to test the app (`http://localhost:5173/` or `https://agilejoe.github.io/gridfinity-3d-print-label-maker/`):
+
+### Required Checks
+1. **First-Run Quick Start Modal**
+   - Clear `localStorage` (or open fresh) and reload.
+   - Verify the **Quick Start** modal appears cleanly with all 3 starter cards visible and not clipped.
+   - Click **"I have a 1-color 3D printer"**:
+     - Confirm **Flat Plate** and **Embossed** are selected.
+     - Confirm **all 4 filament color swatches match** (truly monochrome 1-color preview — NOT 3 colors!).
+   - Reopen via **`? Guide`** and click **"I have a multi-color printer (AMS / MMU)"**:
+     - Confirm **Slide-in Tab** and **Flush Inlay** are selected and multi-color palette is restored.
+   - Reopen via **`? Guide`** and click **"I want to print a whole set at once"**:
+     - Confirm **Batch** tab opens, starter queue has items, and **Plate (N)** 3D preview shows a balanced grid inside the amber bed border.
+2. **Layout & Overflow Check (`1280×720` and `1440×900`)**
+   - Confirm **every header button** (`? Guide`, `+ Queue`, `Reset`, `Export STL`, `Export 3MF (AMS)`, `?`) is fully visible and not clipped off the right edge.
+   - Confirm **camera preset buttons** (`Iso`, `Top`, `Front`, `Side`, `Reset`) and **footer CTA** (`Enjoying this tool?` + `Buy me a coffee`) are fully visible with clean spacing.
+3. **Contextual Help & Progressive Disclosure**
+   - Click `?` next to **Mounting Style**, **Print / Relief Style**, **Bin Width Preset**, and **Export** buttons.
+   - Confirm popovers open cleanly inside viewport bounds and close on `Esc` or outside click.
+4. **Batch Mode Bulk Import Validation**
+   - In **Batch → Quick Bulk List**, verify typing:
+     - `M3x8` (inherits defaults)
+     - `M3x10, socket-head` (smart optional subtitle + matched icon)
+     - `BAD, bogus-icon` (shows amber unknown-icon warning in live preview)
+   - Open **Icon ID Reference** and verify clicking an icon chip inserts its ID.
+5. **Console Errors**
+   - Confirm zero uncaught JS console errors or WebGL errors.
+
+## 3. Report Format
+Return a crisp **PASS / WARN / FAIL** table covering each check above, with concrete evidence for any failure before tagging or releasing. Do not declare a release ready if any check is `FAIL`.
