@@ -72,6 +72,7 @@ export function BatchPanel({
   const unknownIconCount = previewRows.filter(
     (r) => (r.iconToken && !r.iconMatched) || r.tooManySections
   ).length;
+  const hasReadyBulk = bulkOpen && previewRows.length > 0;
 
   const filteredRefIcons = useMemo(() => {
     const q = iconRefQuery.trim().toLowerCase();
@@ -121,11 +122,15 @@ export function BatchPanel({
 
   return (
     <div className="space-y-4">
-      {/* Primary Add Action */}
+      {/* Primary Add Action (demotes when Quick Bulk List has ready rows so only one amber CTA shows) */}
       <button
         type="button"
         onClick={onAddCurrent}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/15 transition hover:bg-amber-400"
+        className={`flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs transition ${
+          hasReadyBulk
+            ? 'border border-zinc-700 bg-zinc-900 font-semibold text-zinc-200 hover:border-zinc-500 hover:bg-zinc-800'
+            : 'bg-amber-500 font-bold text-zinc-950 shadow-lg shadow-amber-500/15 hover:bg-amber-400'
+        }`}
       >
         <Plus className="h-4 w-4 stroke-[2.5]" />
         Add Current Label to Plate
@@ -310,15 +315,22 @@ export function BatchPanel({
               <button
                 type="button"
                 onClick={handleBulkSubmit}
-                disabled={bulkText.trim().length === 0}
-                className="flex-1 rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-40"
+                disabled={previewRows.length === 0}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  hasReadyBulk
+                    ? 'bg-amber-500 font-bold text-zinc-950 shadow-lg shadow-amber-500/15 hover:bg-amber-400'
+                    : 'bg-zinc-800 font-semibold text-zinc-300 hover:bg-zinc-700'
+                }`}
               >
-                Import {previewRows.length > 0 ? `${previewRows.length} Lines` : 'Lines'}
+                {hasReadyBulk && <Plus className="h-3.5 w-3.5 stroke-[2.5]" />}
+                {previewRows.length > 0
+                  ? `Add ${previewRows.length} Label${previewRows.length === 1 ? '' : 's'} to Plate`
+                  : 'Add Lines to Plate'}
               </button>
               <button
                 type="button"
                 onClick={() => setBulkText(SAMPLE_BULK)}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+                className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-[11px] font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
               >
                 Example
               </button>
