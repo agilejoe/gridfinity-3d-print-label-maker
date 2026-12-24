@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GeneratedLabel } from '../lib/geometry';
 import { ReliefStyle } from '../types';
-import { RotateCcw, Box, ArrowDownToLine, ScanEye, Columns2 } from 'lucide-react';
+import { RotateCcw, Box, ArrowDownToLine } from 'lucide-react';
 
 interface LabelViewportProps {
   label: GeneratedLabel;
@@ -11,7 +11,7 @@ interface LabelViewportProps {
   plateSize?: { width: number; depth: number };
 }
 
-type CameraPreset = 'iso' | 'top' | 'front' | 'side';
+type CameraPreset = 'iso' | 'top';
 
 export function LabelViewport({ label, reliefStyle, plateSize }: LabelViewportProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -37,12 +37,6 @@ export function LabelViewport({ label, reliefStyle, plateSize }: LabelViewportPr
     switch (preset) {
       case 'top':
         cam.position.set(0, -0.01, dist * 1.15);
-        break;
-      case 'front':
-        cam.position.set(0, -dist * 1.1, targetZ + 6);
-        break;
-      case 'side':
-        cam.position.set(dist * 1.05, 0, targetZ + 6);
         break;
       case 'iso':
       default:
@@ -298,22 +292,6 @@ export function LabelViewport({ label, reliefStyle, plateSize }: LabelViewportPr
         >
           <ArrowDownToLine className="h-3.5 w-3.5" />
           Top
-        </button>
-        <button
-          onClick={() => setCameraPreset('front')}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
-          title="Front View"
-        >
-          <ScanEye className="h-3.5 w-3.5" />
-          Front
-        </button>
-        <button
-          onClick={() => setCameraPreset('side')}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
-          title="Side Profile View"
-        >
-          <Columns2 className="h-3.5 w-3.5" />
-          Side
         </button>
         <div className="mx-0.5 h-4 w-px bg-zinc-800" />
         <button

@@ -37,7 +37,7 @@ Always give the subagent **two sections**:
      - Confirm **Batch** tab opens, starter queue has items, and **Plate (N)** 3D preview shows a balanced grid inside the amber bed border.
 2. **Layout & Overflow Check (`1280×720` and `1440×900`)**
    - Confirm **every header button** (`? Guide`, `+ Queue`, `Reset`, `Export STL`, `Export 3MF (AMS)`, `?`) is fully visible and not clipped off the right edge.
-   - Confirm **camera preset buttons** (`Iso`, `Top`, `Front`, `Side`, `Reset`) and **footer CTA** (`Enjoying this tool?` + `Buy me a coffee`) are fully visible with clean spacing.
+   - Confirm **camera preset buttons** (`Iso`, `Top`, `Reset`) and **footer CTA** (`Enjoying this tool?` + `Buy me a coffee`) are fully visible with clean spacing.
 3. **Contextual Help & Progressive Disclosure**
    - Click `?` next to **Mounting Style**, **Print / Relief Style**, **Bin Width Preset**, and **Export** buttons.
    - Confirm popovers open cleanly inside viewport bounds and close on `Esc` or outside click.
