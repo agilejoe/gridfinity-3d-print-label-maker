@@ -52,7 +52,7 @@ interface ControlsPanelProps {
   onTabChange?: (tab: TabId) => void;
 }
 
-export type TabId = 'type' | 'hardware' | 'label' | 'batch';
+export type TabId = 'type' | 'color' | 'hardware' | 'label' | 'batch';
 
 function SliderField({
   label,
@@ -218,11 +218,12 @@ export function ControlsPanel({
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-zinc-800 bg-zinc-900/95 lg:w-[390px] lg:shrink-0">
-      {/* Four tabs */}
-      <div className="grid grid-cols-4 border-b border-zinc-800 bg-zinc-950/60 p-1.5 gap-1">
+      {/* Five tabs */}
+      <div className="grid grid-cols-5 gap-1 border-b border-zinc-800 bg-zinc-950/60 p-1.5">
         <button
+          type="button"
           onClick={() => switchTab('type')}
-          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
             activeTab === 'type'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -232,8 +233,21 @@ export function ControlsPanel({
           Type
         </button>
         <button
+          type="button"
+          onClick={() => switchTab('color')}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
+            activeTab === 'color'
+              ? 'bg-zinc-800 text-amber-400 shadow-sm'
+              : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <Palette className="h-3.5 w-3.5" />
+          Color
+        </button>
+        <button
+          type="button"
           onClick={() => switchTab('hardware')}
-          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
             activeTab === 'hardware'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -243,8 +257,9 @@ export function ControlsPanel({
           Icon
         </button>
         <button
+          type="button"
           onClick={() => switchTab('label')}
-          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
             activeTab === 'label'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -254,8 +269,9 @@ export function ControlsPanel({
           Label
         </button>
         <button
+          type="button"
           onClick={() => switchTab('batch')}
-          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-semibold transition ${
+          className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
             activeTab === 'batch'
               ? 'bg-zinc-800 text-amber-400 shadow-sm'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -264,7 +280,7 @@ export function ControlsPanel({
           <LayoutGrid className="h-3.5 w-3.5" />
           Batch
           {batchItems.length > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 text-[10px] font-bold text-amber-300">
+            <span className="absolute right-1 top-1 rounded-full bg-amber-500/25 px-1 text-[9px] font-bold leading-tight text-amber-300">
               {batchItems.length}
             </span>
           )}
@@ -643,7 +659,11 @@ export function ControlsPanel({
                 </div>
               )}
             </section>
+          </>
+        )}
 
+        {activeTab === 'color' && (
+          <>
             {/* Filament Colors */}
             <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
               {(() => {
@@ -677,7 +697,14 @@ export function ControlsPanel({
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                         <Palette className="h-3.5 w-3.5" />
                         Filament Colors
-                        <HelpTip title="More colors = more time & plastic" align="left" widthClass="w-64">
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeClass}`}
+                        >
+                          {badgeLabel}
+                        </span>
+                        <HelpTip title="More colors = more time & plastic" align="right" widthClass="w-64">
                           <p>
                             Most 3D printers push every color through <strong className="text-zinc-200">one nozzle</strong>,
                             so the printer has to flush out the old color every time it switches.
@@ -699,11 +726,6 @@ export function ControlsPanel({
                           </p>
                         </HelpTip>
                       </div>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeClass}`}
-                      >
-                        {badgeLabel}
-                      </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">

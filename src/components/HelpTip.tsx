@@ -56,7 +56,7 @@ export function HelpTip({
 
       {open && (
         <div
-          className={`absolute top-6 z-40 ${widthClass} rounded-xl border border-zinc-700 bg-zinc-900 p-3 text-left text-[11px] leading-relaxed text-zinc-300 shadow-2xl ${
+          className={`absolute top-6 z-40 ${widthClass} rounded-xl border border-zinc-700 bg-zinc-900 p-3 text-left text-[11px] font-normal normal-case leading-relaxed tracking-normal text-zinc-300 shadow-2xl ${
             align === 'left' ? 'left-0' : 'right-0'
           }`}
         >
