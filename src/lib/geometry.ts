@@ -295,6 +295,30 @@ function shapeToContour(
   if (clean.length > 2 && clean[0].distanceToSquared(clean[clean.length - 1]) < 1e-6) {
     clean.pop();
   }
+
+  // Remove collinear intermediate vertices so Earcut (top/bottom caps) and
+  // ExtrudeGeometry (side walls) agree on the exact same edges (0 non-manifold T-junctions).
+  let changed = true;
+  while (changed && clean.length > 3) {
+    changed = false;
+    for (let i = clean.length - 1; i >= 0; i--) {
+      if (clean.length <= 3) break;
+      const prev = clean[(i - 1 + clean.length) % clean.length];
+      const curr = clean[i];
+      const next = clean[(i + 1) % clean.length];
+      const abx = next.x - prev.x;
+      const aby = next.y - prev.y;
+      const abLen = Math.hypot(abx, aby);
+      if (abLen < 1e-6) continue;
+      const cross = Math.abs((curr.x - prev.x) * aby - (curr.y - prev.y) * abx);
+      const dot = (curr.x - prev.x) * abx + (curr.y - prev.y) * aby;
+      if (cross / abLen < 1e-4 && dot >= 0 && dot <= abLen * abLen) {
+        clean.splice(i, 1);
+        changed = true;
+      }
+    }
+  }
+
   return clean;
 }
 
