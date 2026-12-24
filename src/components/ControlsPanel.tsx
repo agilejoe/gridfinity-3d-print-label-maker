@@ -614,12 +614,12 @@ export function ControlsPanel({
                       : 'border-amber-500/40 bg-amber-500/10 text-amber-300';
                 const badgeLabel =
                   colorCount <= 1
-                    ? '1 color · Fast'
+                    ? '1 color · Fastest'
                     : colorCount === 2
-                      ? '2 colors'
+                      ? '2 colors · Balanced'
                       : colorCount === 3
-                        ? '3 colors · More swaps'
-                        : `${colorCount} colors · High swaps`;
+                        ? '3 colors · Slower'
+                        : `${colorCount} colors · Much slower`;
 
                 return (
                   <div className="space-y-2">
@@ -627,21 +627,25 @@ export function ControlsPanel({
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                         <Palette className="h-3.5 w-3.5" />
                         Filament Colors
-                        <HelpTip title="Color count & print time" align="left" widthClass="w-64">
+                        <HelpTip title="More colors = more time & plastic" align="left" widthClass="w-64">
                           <p>
-                            <strong className="text-zinc-200">Single-nozzle (AMS / MMU):</strong>{' '}
-                            Each extra color adds filament swaps and purge waste on every top layer.
-                            Dropping to <strong className="text-zinc-200">2 colors</strong> speeds
-                            prints up noticeably.
+                            Most 3D printers push every color through <strong className="text-zinc-200">one nozzle</strong>,
+                            so the printer has to flush out the old color every time it switches.
                           </p>
                           <p>
-                            <strong className="text-zinc-200">Multi-tool / tool-changer:</strong>{' '}
-                            Negligible swap penalty — use 3–4 colors freely.
+                            <strong className="text-zinc-200">1–2 colors:</strong> Fast prints and
+                            very little leftover plastic.
                           </p>
                           <p>
-                            <strong className="text-zinc-200">Tip:</strong> Printing a{' '}
-                            <strong className="text-zinc-200">Batch Plate</strong> shares those same
-                            swaps across every label at once.
+                            <strong className="text-zinc-200">3–4 colors:</strong> Often takes{' '}
+                            <strong className="text-zinc-200">3–4× longer</strong> with noticeably
+                            more leftover plastic on a single label.
+                          </p>
+                          <p>
+                            <strong className="text-zinc-200">Tip:</strong> Printing a full{' '}
+                            <strong className="text-zinc-200">Batch Plate</strong> shares those
+                            color changes across every label. Multi-nozzle printers barely slow down
+                            at all.
                           </p>
                         </HelpTip>
                       </div>
@@ -691,8 +695,9 @@ export function ControlsPanel({
 
                     {colorCount >= 3 && (
                       <p className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-2.5 py-1.5 text-[10px] leading-snug text-amber-200/90">
-                        {colorCount} colors add extra swaps &amp; purge waste on single-nozzle
-                        printers (multi-tool printers aren&apos;t affected).
+                        {colorCount === 3
+                          ? '3 colors prints slower and uses extra plastic on most 1-nozzle printers. Try 2-Color to save time (or ignore if yours has multiple nozzles).'
+                          : '4 colors can take 3–4× longer and waste extra plastic on most 1-nozzle printers. Try 2-Color — or print a Batch Plate so labels share the changes.'}
                       </p>
                     )}
                   </div>
