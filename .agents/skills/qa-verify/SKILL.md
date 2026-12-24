@@ -7,20 +7,24 @@ description: Runs an independent QA / First-Time User verification pass against 
 
 Act as an **independent QA Engineer testing as a first-time user** who has never seen the code diff. Never assume a fix works just because the build passed — verify it in the real running UI.
 
-## 1. Automated Plugin & Static Checks
+## 1. Automated Plugin & Model Regression Checks
 Run:
 ```bash
 npm run build && npm run build:orca && npm run verify
 ```
 Confirm:
 - Zero TypeScript or Vite build errors.
-- `python3 -m py_compile` succeeds on `orca_plugin/gridfinity_label_maker/gridfinity_label_maker.py`.
-- `scripts/verify-plugin.mjs` passes (PEP 723 metadata present, no `@layer` left in embedded CSS, no unexpected `webbrowser` / `/bin/ps` / external `<script>` tags, icon embedded).
+- `scripts/verify-plugin.mjs` passes (Python syntax, PEP 723 metadata & version match, no `@layer` left in embedded CSS, no unexpected `webbrowser` / `/bin/ps` / external `<script>` tags, icon embedded).
+- `scripts/verify-models.ts` passes (headless integration tests across `inlay` / `embossed` / `debossed` × `slide-tab` / `flat` × `1U` / `2U` / `batch`: **0 non-manifold edges**, valid `Metadata/model_settings.config`, Arachne/ironing overrides, bulk parser smart-matching, and balanced Auto grid packing).
 
 ## 2. Independent Browser QA Pass
-Delegate to the `browser` subagent with a **fresh context** (do not feed it your assumptions from the diff) to test the app (`http://localhost:5173/` or `https://agilejoe.github.io/gridfinity-3d-print-label-maker/`):
+Delegate to the `browser` subagent with a **fresh context** (do not feed it your assumptions from the diff) to test the app (`http://localhost:5173/` or `https://agilejoe.github.io/gridfinity-3d-print-label-maker/`).
 
-### Required Checks
+Always give the subagent **two sections**:
+1. **Core Regression Suite** (the required checks below).
+2. **Release Delta Checks** (2–4 explicit assertions derived from the current release's goals / commit diff — e.g., new button behavior, new popover, new layout breakpoint).
+
+### Required Core Regression Checks
 1. **First-Run Quick Start Modal**
    - Clear `localStorage` (or open fresh) and reload.
    - Verify the **Quick Start** modal appears cleanly with all 3 starter cards visible and not clipped.

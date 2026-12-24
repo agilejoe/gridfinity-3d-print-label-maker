@@ -362,7 +362,7 @@ function collectShapesAsCutouts(
     // Adjacent glyphs (e.g., "DIN 912", "M3x12") share exact horizontal baselines.
     // A tiny sub-2-micron Y stagger prevents Earcut from creating collinear zero-height
     // hole bridges that slicers report as non-manifold T-junction edges.
-    const yJitter = staggerBaselines ? (idx % 5) * 0.0004 : 0;
+    const yJitter = staggerBaselines ? (idx + 1) * 0.0003 : 0;
     const tx = yJitter === 0 ? transform : (p: THREE.Vector2) => {
       const q = transform(p);
       q.y += yJitter;

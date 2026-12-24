@@ -1,13 +1,13 @@
 {
   "name": "gridfinity-3d-print-label-maker",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:orca": "tsc -b && vite build --config vite.config.orca.ts && node scripts/build-orca-plugin.mjs",
-    "verify": "node scripts/verify-plugin.mjs",
+    "verify": "node scripts/verify-plugin.mjs && node scripts/run-verify-models.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
