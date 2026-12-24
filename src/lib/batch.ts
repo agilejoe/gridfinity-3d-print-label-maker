@@ -31,6 +31,7 @@ export const DEFAULT_BATCH_LAYOUT: BatchLayoutOptions = {
   plateWidth: 256,
   plateDepth: 256,
   gap: 4,
+  maxColumns: 0, // 0 = Auto balanced grid
 };
 
 function normalizeForMerge(input: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -85,12 +86,26 @@ export function generateBatchPlate(
   const rows: Row[] = [];
   let current: Row = { entries: [], width: 0, height: 0 };
 
+  // Compute balanced target columns when maxColumns is 0 (Auto) so labels
+  // form a compact grid in the center of the bed instead of a skinny 1×N strip.
+  const explicitCols = layout.maxColumns && layout.maxColumns > 0 ? layout.maxColumns : 0;
+  let targetCols = explicitCols;
+  if (targetCols === 0 && items.length > 1) {
+    const avgW = items.reduce((s, it) => s + Math.max(12, it.config.width), 0) / items.length;
+    const avgH = items.reduce((s, it) => s + Math.max(6, it.config.height), 0) / items.length;
+    // Aim for a pleasant ~2:1 width:height footprint for label sheets
+    const ideal = Math.round(Math.sqrt((items.length * avgH * 2.0) / Math.max(1, avgW)));
+    const maxFitting = Math.max(1, Math.floor((maxRowW + gap) / (avgW + gap)));
+    targetCols = Math.max(1, Math.min(items.length, maxFitting, Math.max(2, ideal)));
+  }
+
   for (const item of items) {
     const w = Math.max(12, item.config.width);
     const h = Math.max(6, item.config.height);
     const nextW = current.entries.length === 0 ? w : current.width + gap + w;
+    const hitColLimit = targetCols > 0 && current.entries.length >= targetCols;
 
-    if (current.entries.length > 0 && nextW > maxRowW) {
+    if (current.entries.length > 0 && (nextW > maxRowW || hitColLimit)) {
       rows.push(current);
       current = { entries: [], width: 0, height: 0 };
     }

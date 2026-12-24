@@ -104,4 +104,6 @@ export interface BatchLayoutOptions {
   plateWidth: number; // mm (e.g., 180, 256, 330)
   plateDepth: number; // mm (e.g., 180, 256, 320)
   gap: number; // mm between labels
+  /** Max labels per row (0 = Auto balanced grid) */
+  maxColumns?: number;
 }

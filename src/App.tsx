@@ -486,7 +486,15 @@ export function App() {
             </div>
           )}
           <div className="min-h-0 flex-1">
-            <LabelViewport label={activeLabel} reliefStyle={config.reliefStyle} />
+            <LabelViewport
+              label={activeLabel}
+              reliefStyle={config.reliefStyle}
+              plateSize={
+                isBatchExport
+                  ? { width: batchLayout.plateWidth, depth: batchLayout.plateDepth }
+                  : undefined
+              }
+            />
           </div>
 
           {/* Bottom Spec & Printability Strip */}

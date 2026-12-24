@@ -368,6 +368,34 @@ export function BatchPanel({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
+            <span className="text-zinc-400">Columns per Row</span>
+            <span className="font-mono text-[11px] font-medium text-zinc-200">
+              {!layout.maxColumns || layout.maxColumns === 0 ? 'Auto' : layout.maxColumns}
+            </span>
+          </div>
+          <div className="grid grid-cols-6 gap-1">
+            {[0, 1, 2, 3, 4, 5].map((cols) => {
+              const active = (layout.maxColumns ?? 0) === cols;
+              return (
+                <button
+                  key={cols}
+                  type="button"
+                  onClick={() => onChangeLayout({ maxColumns: cols })}
+                  className={`rounded-md border py-1 text-[10px] font-semibold transition ${
+                    active
+                      ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                      : 'border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                  }`}
+                >
+                  {cols === 0 ? 'Auto' : cols}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-zinc-400">Spacing Gap</span>
             <span className="font-mono text-[11px] font-medium text-zinc-200">
               {layout.gap.toFixed(1)} mm

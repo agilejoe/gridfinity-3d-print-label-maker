@@ -8,12 +8,15 @@ import { RotateCcw, Box, ArrowDownToLine, ScanEye, Columns2 } from 'lucide-react
 interface LabelViewportProps {
   label: GeneratedLabel;
   reliefStyle: ReliefStyle;
+  plateSize?: { width: number; depth: number };
 }
 
 type CameraPreset = 'iso' | 'top' | 'front' | 'side';
 
-export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
+export function LabelViewport({ label, reliefStyle, plateSize }: LabelViewportProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const gridGroupRef = useRef<THREE.Group | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -56,12 +59,13 @@ export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0c0c0f');
+    sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(
       36,
       container.clientWidth / Math.max(1, container.clientHeight),
       1,
-      500
+      1200
     );
     camera.up.set(0, 0, 1);
     camera.position.set(28, -44, 34);
@@ -80,7 +84,7 @@ export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minDistance = 10;
-    controls.maxDistance = 350;
+    controls.maxDistance = 650;
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.target.set(0, 0, 1);
     controls.update();
@@ -110,19 +114,13 @@ export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
     rimLight.position.set(-60, 60, 40);
     scene.add(rimLight);
 
-    // Build plate grid (10mm major / 2mm feel in Z-up XY plane)
-    const grid = new THREE.GridHelper(220, 44, '#3f3f46', '#1f1f24');
-    grid.rotation.x = Math.PI / 2;
-    grid.position.z = -0.04;
-    scene.add(grid);
-
-    const majorGrid = new THREE.GridHelper(220, 22, '#52525b', '#27272a');
-    majorGrid.rotation.x = Math.PI / 2;
-    majorGrid.position.z = -0.02;
-    scene.add(majorGrid);
+    // Dynamic build plate grid container (matches active printer bed size in batch mode)
+    const gridGroup = new THREE.Group();
+    scene.add(gridGroup);
+    gridGroupRef.current = gridGroup;
 
     // Subtle build plate shadow receiver
-    const plateGeo = new THREE.PlaneGeometry(220, 220);
+    const plateGeo = new THREE.PlaneGeometry(500, 500);
     const plateMat = new THREE.ShadowMaterial({ opacity: 0.35 });
     const plate = new THREE.Mesh(plateGeo, plateMat);
     plate.receiveShadow = true;
@@ -164,6 +162,53 @@ export function LabelViewport({ label, reliefStyle }: LabelViewportProps) {
       }
     };
   }, []);
+
+  // Rebuild build plate grid to match selected bed size (or default 220mm grid for single label)
+  useEffect(() => {
+    const gridGroup = gridGroupRef.current;
+    if (!gridGroup) return;
+
+    while (gridGroup.children.length > 0) {
+      const obj = gridGroup.children[0] as THREE.Line | THREE.GridHelper;
+      gridGroup.remove(obj);
+      obj.geometry?.dispose();
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach((m) => m.dispose());
+      } else {
+        obj.material?.dispose();
+      }
+    }
+
+    const sizeW = plateSize ? plateSize.width : 220;
+    const sizeD = plateSize ? plateSize.depth : 220;
+    const gridSize = Math.max(sizeW, sizeD);
+    const divisions = Math.max(10, Math.round(gridSize / 10));
+
+    const minorGrid = new THREE.GridHelper(gridSize, divisions * 2, '#32323a', '#1b1b20');
+    minorGrid.rotation.x = Math.PI / 2;
+    minorGrid.position.z = -0.04;
+    gridGroup.add(minorGrid);
+
+    const majorGrid = new THREE.GridHelper(gridSize, divisions, '#52525b', '#27272a');
+    majorGrid.rotation.x = Math.PI / 2;
+    majorGrid.position.z = -0.02;
+    gridGroup.add(majorGrid);
+
+    if (plateSize) {
+      const hw = sizeW / 2;
+      const hd = sizeD / 2;
+      const borderPts = [
+        new THREE.Vector3(-hw, -hd, 0.02),
+        new THREE.Vector3(hw, -hd, 0.02),
+        new THREE.Vector3(hw, hd, 0.02),
+        new THREE.Vector3(-hw, hd, 0.02),
+        new THREE.Vector3(-hw, -hd, 0.02),
+      ];
+      const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
+      const borderMat = new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55 });
+      gridGroup.add(new THREE.Line(borderGeo, borderMat));
+    }
+  }, [plateSize?.width, plateSize?.depth]);
 
   // Auto-frame camera when the label's overall width or height changes (e.g., 1U -> 2U -> 3U)
   const prevSizeRef = useRef<{ w: number; h: number } | null>(null);
