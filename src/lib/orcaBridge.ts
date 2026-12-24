@@ -76,11 +76,3 @@ export async function sendFileToOrcaHost(
   });
   return true;
 }
-
-/** Ask OrcaSlicer Python host to open the hardcoded Buy Me a Coffee URL in the system browser. */
-export function openSupportLinkInOrca(): boolean {
-  const bridge = getOrcaBridge();
-  if (!bridge) return false;
-  bridge.postMessage({ type: 'open_support' });
-  return true;
-}
