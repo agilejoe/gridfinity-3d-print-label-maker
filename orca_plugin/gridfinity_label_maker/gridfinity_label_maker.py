@@ -7,13 +7,21 @@
 # name = "Gridfinity 3D Print Label Maker"
 # description = "Design 3D-printable Gridfinity bin labels with live 3D preview, 0.4 mm nozzle-friendly fonts, real carved flush-inlay/debossed pockets, and multi-color 3MF/STL export."
 # author = "agilejoe"
-# version = "0.3.10"
+# version = "0.3.11"
 # ///
 """Gridfinity 3D Print Label Maker plugin for OrcaSlicer 2.5+.
 
 Registers two capabilities:
   * Pages capability  -- adds a "Gridfinity Labels" tab in the main window
   * Script capability -- opens the same UI as a floating window from Plugins
+
+Permissions & privacy:
+  * 100% self-contained and offline -- no network calls or external JS.
+  * Only clicking "Add to Build Plate" invokes the OS file launcher to hand
+    the generated .3mf to OrcaSlicer (macOS: /usr/bin/open, Windows: os.startfile,
+    Linux: xdg-open), which triggers OrcaSlicer's standard permission prompt.
+  * "Save 3MF" and "Export STL" write only to plugin storage without launching
+    any external command.
 
 GENERATED FILE. Edit src/ and run `npm run build:orca` to regenerate.
 """
@@ -27,7 +35,7 @@ import sys
 import orca
 
 OUTPUT_DIRNAME = "gridfinity_labels_output"
-VERSION = "0.3.10"
+VERSION = "0.3.11"
 
 IS_WINDOWS = sys.platform.startswith("win")
 IS_MACOS = sys.platform == "darwin"
@@ -3053,7 +3061,7 @@ aChlKSxuZXcgY3Uobil9LHlvLnZlcnNpb249IjE5LjMuMSIseW99dmFyIG5tO2Z1bmN0aW9uIHE5KCl7
 LmV4cG9ydHM7bm09MTtmdW5jdGlvbiBzKCl7aWYoISh0eXBlb2YgX19SRUFDVF9ERVZUT09MU19HTE9CQUxfSE9PS19fPiJ1Inx8
 dHlwZW9mIF9fUkVBQ1RfREVWVE9PTFNfR0xPQkFMX0hPT0tfXy5jaGVja0RDRSE9ImZ1bmN0aW9uIikpdHJ5e19fUkVBQ1RfREVW
 VE9PTFNfR0xPQkFMX0hPT0tfXy5jaGVja0RDRShzKX1jYXRjaCh0KXtjb25zb2xlLmVycm9yKHQpfX1yZXR1cm4gcygpLEZoLmV4
-cG9ydHM9eTkoKSxGaC5leHBvcnRzfXZhciBiOT1xOSgpO2NvbnN0IFM5PSIwLjMuMTAiLE05PXt2ZXJzaW9uOlM5fSxpbT1be2lk
+cG9ydHM9eTkoKSxGaC5leHBvcnRzfXZhciBiOT1xOSgpO2NvbnN0IFM5PSIwLjMuMTEiLE05PXt2ZXJzaW9uOlM5fSxpbT1be2lk
 OiIxVSIsbGFiZWw6IjFVIix3aWR0aDozNixoZWlnaHQ6MTIsZGVzY3JpcHRpb246IlN0YW5kYXJkIDQybW0gYmluIGxhYmVsIGxp
 cCJ9LHtpZDoiMlUiLGxhYmVsOiIyVSIsd2lkdGg6NzgsaGVpZ2h0OjEyLGRlc2NyaXB0aW9uOiIyLXVuaXQgd2lkZSBiaW4gKDg0
 bW0pIn0se2lkOiIzVSIsbGFiZWw6IjNVIix3aWR0aDoxMjAsaGVpZ2h0OjEyLGRlc2NyaXB0aW9uOiIzLXVuaXQgd2lkZSBiaW4g

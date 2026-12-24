@@ -78,7 +78,19 @@ Copy `orca_plugin/gridfinity_label_maker/` into your OrcaSlicer `orca_plugins` d
 - **Windows**: `%APPDATA%\OrcaSlicer\orca_plugins\gridfinity_label_maker\`
 - **Linux**: `~/.config/OrcaSlicer/orca_plugins/gridfinity_label_maker/`
 
-Then open **OrcaSlicer → File → Plugins** to enable **Gridfinity 3D Print Label Maker**. Exporting **3MF** or **STL** inside OrcaSlicer saves the file to plugin storage and opens it directly in OrcaSlicer.
+Then open **OrcaSlicer → File → Plugins** to enable **Gridfinity 3D Print Label Maker**.
+
+### Permissions & Privacy (What to Expect)
+
+OrcaSlicer 2.5+ uses a built-in CPython audit hook to ask for consent before plugins write files outside the app or invoke OS commands:
+
+- **Zero network / telemetry / external scripts**: The plugin is 100% self-contained and works completely offline. Clicking **Buy me a coffee** opens a copy-link popover instead of making network or browser-launch calls.
+- **When clicking `Add to Build Plate`**: To hand the generated `.3mf` directly to your running OrcaSlicer instance, the plugin asks the OS to open the file you just created:
+  - **macOS**: `/usr/bin/open -a <OrcaSlicer.app> <file.3mf>`
+  - **Windows**: `os.startfile(<file.3mf>)`
+  - **Linux**: `xdg-open <file.3mf>`
+  - On first use, OrcaSlicer will show a **Plugin permission request** dialog. This is expected — you can safely approve it and manage it anytime under **File → Plugins → Permissions**.
+- **If you prefer not to allow OS-open commands**: Use **Save 3MF** or **Export STL** to save directly to plugin storage and drag the file onto your build plate manually.
 
 ## 3D Printing Tips (0.4 mm Nozzle)
 

@@ -115,6 +115,14 @@ Registers two capabilities:
   * Pages capability  -- adds a "Gridfinity Labels" tab in the main window
   * Script capability -- opens the same UI as a floating window from Plugins
 
+Permissions & privacy:
+  * 100% self-contained and offline -- no network calls or external JS.
+  * Only clicking "Add to Build Plate" invokes the OS file launcher to hand
+    the generated .3mf to OrcaSlicer (macOS: /usr/bin/open, Windows: os.startfile,
+    Linux: xdg-open), which triggers OrcaSlicer's standard permission prompt.
+  * "Save 3MF" and "Export STL" write only to plugin storage without launching
+    any external command.
+
 GENERATED FILE. Edit src/ and run \`npm run build:orca\` to regenerate.
 """
 
