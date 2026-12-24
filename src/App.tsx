@@ -24,11 +24,48 @@ import {
   Ruler,
   Printer,
   Plus,
-  Coffee,
   Copy,
   Check,
   X,
 } from 'lucide-react';
+
+function CoffeeCupIcon({ className = 'h-5 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 30" className={className} fill="none" aria-hidden="true">
+      {/* Lid top */}
+      <path
+        d="M6.5 6.5C6.5 5.1 8.5 4 12 4C15.5 4 17.5 5.1 17.5 6.5"
+        stroke="#0d0e11"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      {/* Lid brim */}
+      <rect
+        x="3.5"
+        y="6.8"
+        width="17"
+        height="3.4"
+        rx="1.7"
+        fill="#FFFFFF"
+        stroke="#0d0e11"
+        strokeWidth="1.9"
+      />
+      {/* Cup body */}
+      <path
+        d="M5.6 10.4L7.2 25.5C7.3 26.5 8.1 27.2 9.1 27.2H14.9C15.9 27.2 16.7 26.5 16.8 25.5L18.4 10.4H5.6Z"
+        fill="#FFFFFF"
+        stroke="#0d0e11"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      {/* Yellow coffee fill */}
+      <path
+        d="M6.9 15.8C8.3 15.1 10 15.1 12 15.8C14 16.5 15.6 16.4 17 15.6L16.1 24.8C16 25.4 15.5 25.9 14.9 25.9H9.1C8.5 25.9 8 25.4 7.9 24.8L6.9 15.8Z"
+        fill="#FFDD00"
+      />
+    </svg>
+  );
+}
 
 const STORAGE_KEY = 'gridfinity-3d-label-config-v1';
 const BATCH_STORAGE_KEY = 'gridfinity-3d-label-batch-v1';
@@ -513,14 +550,14 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setSupportOpen((prev) => !prev)}
-                    className="flex items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-800/80 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200 transition hover:border-amber-500/60 hover:text-amber-300"
+                    className="flex items-center gap-2 rounded-xl bg-[#FF5F5F] px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-white shadow-md shadow-[#FF5F5F]/20 transition hover:bg-[#ff4b4b] active:scale-[0.98]"
                     title="Voluntary support — this plugin is free"
                   >
-                    <Coffee className="h-3 w-3 text-amber-400" />
-                    Buy me a coffee
+                    <CoffeeCupIcon className="h-5 w-4 shrink-0" />
+                    <span className="italic">Buy me a coffee</span>
                   </button>
                   {supportOpen && (
-                    <div className="absolute bottom-8 right-0 z-30 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl">
+                    <div className="absolute bottom-11 right-0 z-30 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl">
                       <button
                         type="button"
                         onClick={() => setSupportOpen(false)}
@@ -529,8 +566,8 @@ export function App() {
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                        <Coffee className="h-3.5 w-3.5" />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FF8585]">
+                        <CoffeeCupIcon className="h-4 w-3.5" />
                         Buy me a coffee
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
@@ -544,7 +581,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={handleCopySupportUrl}
-                          className="flex shrink-0 items-center gap-1 rounded bg-amber-500 px-2 py-1 text-[10px] font-bold text-zinc-950 transition hover:bg-amber-400"
+                          className="flex shrink-0 items-center gap-1 rounded bg-[#FF5F5F] px-2 py-1 text-[10px] font-bold text-white transition hover:bg-[#ff4b4b]"
                         >
                           {supportCopied ? (
                             <>
@@ -567,11 +604,11 @@ export function App() {
                   href={SUPPORT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-800/80 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200 transition hover:border-amber-500/60 hover:text-amber-300"
+                  className="flex items-center gap-2 rounded-xl bg-[#FF5F5F] px-3.5 py-1.5 text-[13px] font-bold tracking-wide text-white shadow-md shadow-[#FF5F5F]/20 transition hover:bg-[#ff4b4b] active:scale-[0.98]"
                   title="Voluntary support — this tool is free"
                 >
-                  <Coffee className="h-3 w-3 text-amber-400" />
-                  Buy me a coffee
+                  <CoffeeCupIcon className="h-5 w-4 shrink-0" />
+                  <span className="italic">Buy me a coffee</span>
                 </a>
               )}
             </div>
