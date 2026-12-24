@@ -54,6 +54,7 @@ export const DEFAULT_CONFIG: LabelConfig = {
   showBorder: true,
   borderWidth: 0.8,
   nozzleDiameter: 0.4,
+  embedPrintSettings: true,
 
   tabLipDepth: 1.4,
   tabLipThickness: 0.8,

@@ -51,6 +51,7 @@ export interface LabelConfig {
   showBorder: boolean;
   borderWidth: number; // mm
   nozzleDiameter: number; // mm (default 0.4)
+  embedPrintSettings: boolean; // embed per-object Arachne/ironing settings in 3MF
 
   // Slide-tab specific options (mm)
   tabLipDepth: number; // retention lip height along top/bottom back edge

@@ -306,7 +306,10 @@ export function App() {
   const handleExport3MF = async () => {
     setExporting('3mf');
     try {
-      await exportTo3MF(activeLabel, filenameBase, !inOrca);
+      await exportTo3MF(activeLabel, filenameBase, !inOrca, {
+        embedPrintSettings: config.embedPrintSettings,
+        reliefStyle: config.reliefStyle,
+      });
     } finally {
       setTimeout(() => setExporting(null), 250);
     }
@@ -315,7 +318,10 @@ export function App() {
   const handleAddToBuildPlate = async () => {
     setExporting('plate');
     try {
-      await exportTo3MF(activeLabel, filenameBase, true);
+      await exportTo3MF(activeLabel, filenameBase, true, {
+        embedPrintSettings: config.embedPrintSettings,
+        reliefStyle: config.reliefStyle,
+      });
     } finally {
       setTimeout(() => setExporting(null), 350);
     }

@@ -175,7 +175,9 @@ function buildModelSettingsConfig(
   parts: LabelPart[],
   assemblyId: number,
   assemblyName: string,
-  extruderByPartIdx: number[]
+  extruderByPartIdx: number[],
+  embedPrintSettings: boolean,
+  reliefStyle: 'embossed' | 'inlay' | 'debossed' = 'inlay'
 ): string {
   const partBlocks = parts
     .map((part, idx) => {
@@ -189,11 +191,28 @@ function buildModelSettingsConfig(
     })
     .join('\n');
 
+  const printOverrides = embedPrintSettings
+    ? `
+    <metadata key="wall_generator" value="arachne"/>
+    <metadata key="detect_thin_wall" value="1"/>
+    <metadata key="wall_loops" value="3"/>
+    <metadata key="top_shell_layers" value="4"/>
+    <metadata key="top_surface_pattern" value="monotonic"/>
+    <metadata key="elefant_foot_compensation" value="0.15"/>${
+      reliefStyle !== 'embossed'
+        ? `
+    <metadata key="ironing_type" value="top"/>
+    <metadata key="ironing_flow" value="10%"/>
+    <metadata key="ironing_spacing" value="0.15"/>`
+        : ''
+    }`
+    : '';
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <config>
   <object id="${assemblyId}">
     <metadata key="name" value="${escapeXml(assemblyName)}"/>
-    <metadata key="extruder" value="1"/>
+    <metadata key="extruder" value="1"/>${printOverrides}
 ${partBlocks}
   </object>
   <plate>
@@ -237,7 +256,16 @@ function assignExtrudersByColor(parts: LabelPart[]): {
  * with separate named objects, assigned filament colors, and Metadata/model_settings.config
  * so multi-color extruders map automatically on import.
  */
-export async function generate3MFBlob(label: GeneratedLabel, assemblyName: string): Promise<Blob> {
+export interface Export3MFOptions {
+  embedPrintSettings?: boolean;
+  reliefStyle?: 'embossed' | 'inlay' | 'debossed';
+}
+
+export async function generate3MFBlob(
+  label: GeneratedLabel,
+  assemblyName: string,
+  options: Export3MFOptions = {}
+): Promise<Blob> {
   const zip = new JSZip();
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -259,7 +287,9 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
     label.parts,
     assemblyId,
     assemblyName,
-    extruderByPartIdx
+    extruderByPartIdx,
+    options.embedPrintSettings ?? true,
+    options.reliefStyle ?? 'inlay'
   );
 
   zip.file('[Content_Types].xml', contentTypesXml);
@@ -278,9 +308,10 @@ export async function generate3MFBlob(label: GeneratedLabel, assemblyName: strin
 export async function exportTo3MF(
   label: GeneratedLabel,
   filenameBase: string,
-  openInOrca = true
+  openInOrca = true,
+  options: Export3MFOptions = {}
 ): Promise<void> {
-  const blob = await generate3MFBlob(label, filenameBase);
+  const blob = await generate3MFBlob(label, filenameBase, options);
   const filename = `${sanitizeFilename(filenameBase)}.3mf`;
 
   if (await sendFileToOrcaHost(blob, filename, '3mf', openInOrca)) {

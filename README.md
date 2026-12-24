@@ -94,10 +94,18 @@ OrcaSlicer 2.5+ uses a built-in CPython audit hook to ask for consent before plu
 
 ## 3D Printing Tips (0.4 mm Nozzle)
 
-- **Wall Generator**: Enable **Arachne** in Bambu Studio, OrcaSlicer, or PrusaSlicer for the sharpest text corners and small subtitles.
-- **Flush Inlay (AMS/MMU)**: Export **3MF**, map the parts to your filament slots, and flip the label **face-down on a textured PEI sheet** for a smooth multi-color finish.
+By default (**Embed 3MF Print Settings** under *Dimensions & Geometry*), exported `.3mf` files include safe **per-object overrides** in `Metadata/model_settings.config` (without changing your global printer, filament, or bed presets):
+- **Wall Generator**: `arachne` (sharp corners & crisp small text)
+- **Detect Thin Wall**: enabled
+- **Wall Loops**: `3` · **Top Shell Layers**: `4` (prevents dark base bleed-through)
+- **Top Surface Pattern**: `monotonic`
+- **Elephant Foot Compensation**: `0.15 mm` (keeps slide-in tab flanges clean)
+- **Top Surface Ironing**: `top` at `10%` flow / `0.15 mm` spacing *(enabled for Flush Inlay & Debossed; skipped for Embossed)*
+
+Other quick tips:
+- **Flush Inlay (AMS/MMU)**: Export **3MF**, map parts to your filament slots, and optionally flip the label **face-down on a textured PEI sheet** for an ultra-smooth multi-color finish.
 - **Single-Color Printers**: Choose **Embossed** and export **STL**, then add a **Pause at Layer / Filament Swap** right above the base thickness.
-- **Layer Height**: `0.2 mm` layers with `0.6 mm` relief/inlay depth give ~3 solid color layers to prevent bleed-through.
+- **Layer Height**: `0.2 mm` layers with `0.6 mm` relief/inlay depth give ~3 solid color layers.
 
 ## Tech Stack
 

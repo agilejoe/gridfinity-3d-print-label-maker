@@ -515,6 +515,26 @@ export function ControlsPanel({
                   ))}
                 </div>
               </div>
+
+              {/* Embed recommended 3MF object print settings */}
+              <div className="space-y-1 border-t border-zinc-800/80 pt-2.5">
+                <label className="flex cursor-pointer items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-300">
+                    Embed 3MF Print Settings
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={config.embedPrintSettings}
+                    onChange={(e) => onChange({ embedPrintSettings: e.target.checked })}
+                    className="h-4 w-4 rounded accent-amber-500"
+                  />
+                </label>
+                <p className="text-[10px] leading-relaxed text-zinc-500">
+                  Per-object overrides only (won&apos;t change your printer/filament presets):
+                  Arachne walls, thin-wall detection, 3 loops, 4 top layers, monotonic top,
+                  0.15 mm elephant foot comp{config.reliefStyle !== 'embossed' ? ', top ironing (10%)' : ''}.
+                </p>
+              </div>
                 </div>
               )}
             </section>
