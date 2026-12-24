@@ -71,6 +71,9 @@ export const DEFAULT_CONFIG: LabelConfig = {
 
   primaryText: 'M3x12',
   secondaryText: 'DIN 912',
+  sections: 1,
+  sectionTexts: ['M3x8', 'M3x12', 'NUT', 'WASH'],
+  showDividers: true,
   layoutMode: 'icon-left',
   fontChoice: 'atkinson_bold',
   fontSize: 4.8,

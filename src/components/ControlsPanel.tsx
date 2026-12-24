@@ -403,6 +403,54 @@ export function ControlsPanel({
               </div>
             </section>
 
+            {/* Split Sections for Multi-Compartment Bins */}
+            <section className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Sections (Divided Bins)
+                </h3>
+                <HelpTip title="Have a bin with dividers inside?" align="right" widthClass="w-64">
+                  <p>
+                    If your bin is split into multiple compartments underneath one label shelf,
+                    pick <strong className="text-zinc-200">2, 3, or 4</strong> to divide a single
+                    label cleanly above each spot.
+                  </p>
+                  <p>
+                    Narrow sections automatically switch to{' '}
+                    <strong className="text-zinc-200">text only</strong> so letters stay readable.
+                  </p>
+                </HelpTip>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {([1, 2, 3, 4] as const).map((count) => {
+                  const active = (config.sections ?? 1) === count;
+                  return (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => onChange({ sections: count })}
+                      className={`rounded-lg border py-2 text-center transition ${
+                        active
+                          ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                          : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">{count}</div>
+                      <div className="text-[9px] text-zinc-500">
+                        {count === 1 ? 'Whole' : 'Split'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {(config.sections ?? 1) > 1 && (
+                <p className="text-[10px] leading-snug text-zinc-400">
+                  Edit each section&apos;s text in the <strong className="text-zinc-200">Label</strong>{' '}
+                  tab. Text-only is used so narrow sections stay easy to read.
+                </p>
+              )}
+            </section>
+
             {/* Dimensions (collapsible, collapsed by default) */}
             <section className="rounded-xl border border-zinc-800/80 bg-zinc-950/40">
               <button
@@ -808,6 +856,55 @@ export function ControlsPanel({
 
         {activeTab === 'label' && (
           <>
+            {(config.sections ?? 1) > 1 ? (
+              <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Section Labels ({config.sections})
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-400">
+                    <input
+                      type="checkbox"
+                      checked={config.showDividers ?? true}
+                      onChange={(e) => onChange({ showDividers: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-amber-500"
+                    />
+                    Dividers
+                  </label>
+                </div>
+
+                <div className="space-y-2">
+                  {Array.from({ length: config.sections ?? 1 }).map((_, idx) => {
+                    const currentTexts = config.sectionTexts ?? ['M3x8', 'M3x12', 'NUT', 'WASH'];
+                    const value = currentTexts[idx] ?? '';
+                    return (
+                      <div key={idx} className="space-y-1">
+                        <span className="text-[10px] font-medium text-zinc-400">
+                          Section {idx + 1}
+                        </span>
+                        <input
+                          type="text"
+                          value={value}
+                          onChange={(e) => {
+                            const next = [...currentTexts];
+                            while (next.length < (config.sections ?? 1)) next.push('');
+                            next[idx] = e.target.value;
+                            onChange({ sectionTexts: next });
+                          }}
+                          placeholder={`e.g., ${['M3x8', 'M3x12', 'NUT', 'WASH'][idx] ?? 'Label'}`}
+                          className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-bold tracking-wide text-white placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-2.5 py-1.5 text-[10px] leading-snug text-zinc-400">
+                  Short labels work best on split bins (text only — icons are hidden so letters stay
+                  easy to read).
+                </p>
+              </section>
+            ) : (
             <section className="space-y-3">
               <div className="space-y-1.5">
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -850,6 +947,7 @@ export function ControlsPanel({
                 />
               </div>
             </section>
+            )}
 
             {/* Layout Mode */}
             <section className="space-y-2">

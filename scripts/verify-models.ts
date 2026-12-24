@@ -108,6 +108,46 @@ async function main() {
         secondaryText: 'DIN 125',
       },
     },
+    {
+      label: '1U Split 2 Sections Flush Inlay (M3x8 | M3x12)',
+      patch: {
+        sections: 2,
+        sectionTexts: ['M3x8', 'M3x12'],
+        showDividers: true,
+        reliefStyle: 'inlay',
+      },
+    },
+    {
+      label: '1U Split 2 Sections Raised (NUT | WASH)',
+      patch: {
+        sections: 2,
+        sectionTexts: ['NUT', 'WASH'],
+        showDividers: true,
+        reliefStyle: 'embossed',
+        mountStyle: 'flat',
+      },
+    },
+    {
+      label: '1U Split 2 Sections Carved In',
+      patch: {
+        sections: 2,
+        sectionTexts: ['M3', 'M4'],
+        showDividers: true,
+        reliefStyle: 'debossed',
+        mountStyle: 'slide-tab',
+      },
+    },
+    {
+      label: '2U Split 3 Sections Flush Inlay',
+      patch: {
+        binPreset: '2U',
+        width: 78,
+        sections: 3,
+        sectionTexts: ['M3x8', 'M3x12', 'M3x16'],
+        showDividers: true,
+        reliefStyle: 'inlay',
+      },
+    },
   ];
 
   for (const tc of matrix) {

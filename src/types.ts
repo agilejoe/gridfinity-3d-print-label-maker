@@ -72,6 +72,9 @@ export interface LabelConfig {
   // 3. Actual Label Text
   primaryText: string;
   secondaryText: string;
+  sections?: 1 | 2 | 3 | 4; // split 1 continuous label for multi-compartment bins
+  sectionTexts?: string[]; // text per section when sections > 1
+  showDividers?: boolean; // vertical divider lines between sections
   layoutMode: LayoutMode;
   fontChoice: FontChoice;
   fontSize: number; // mm (auto-fit capped)

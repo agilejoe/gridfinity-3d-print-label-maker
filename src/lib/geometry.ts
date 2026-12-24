@@ -573,6 +573,11 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
   const debossHoles: THREE.Path[] = [];
   const debossIslands: THREE.Shape[] = [];
 
+  const sections = Math.min(4, Math.max(1, config.sections ?? 1)) as 1 | 2 | 3 | 4;
+  const isSplit = sections > 1;
+  const showDividers = isSplit && (config.showDividers ?? true);
+  const dividerW = showDividers ? Math.max(0.6, Math.min(1.6, config.borderWidth)) : 0;
+
   const parts: LabelPart[] = [
     {
       id: 'base',
@@ -582,8 +587,9 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
     },
   ];
 
-  // 2. BORDER GEOMETRY
+  // 2. BORDER & DIVIDER GEOMETRY
   const borderPad = config.showBorder ? config.borderWidth : 0;
+  const borderGeos: THREE.BufferGeometry[] = [];
   if (config.showBorder) {
     const borderShape = createBorderShape(
       width - 0.2,
@@ -592,44 +598,117 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
       config.borderWidth
     );
     if (borderShape) {
-      if (carvesTopLayer) {
-        // Carved pocket/groove around the perimeter so border never overlaps the base top face
-        const innerW = width - 0.2 - config.borderWidth * 2;
-        const innerH = faceHeight - 0.2 - config.borderWidth * 2;
-        if (innerW > 2 && innerH > 2) {
-          const borderGeo = new THREE.ExtrudeGeometry(borderShape, {
-            depth: featureDepth,
-            bevelEnabled: false,
-            curveSegments: 10,
-          });
-          seatOnSurface(borderGeo);
-          parts.push({
-            id: 'border',
-            name: 'Border Frame',
-            color: config.colors.border,
-            geometry: borderGeo,
-            previewZOffset: featurePreviewLift,
-          });
-        }
-      } else {
+      const innerW = width - 0.2 - config.borderWidth * 2;
+      const innerH = faceHeight - 0.2 - config.borderWidth * 2;
+      if (!carvesTopLayer || (innerW > 2 && innerH > 2)) {
         const borderGeo = new THREE.ExtrudeGeometry(borderShape, {
           depth: featureDepth,
           bevelEnabled: false,
           curveSegments: 10,
         });
-        seatOnSurface(borderGeo);
-        parts.push({
-          id: 'border',
-          name: 'Border Frame',
-          color: config.colors.border,
-          geometry: borderGeo,
-          previewZOffset: featurePreviewLift,
-        });
+        borderGeos.push(borderGeo);
       }
     }
   }
 
-  // 3. CONTENT LAYOUT (icon + primary text + optional secondary text)
+  // Split section geometry coordinates (equal zones inside inner face)
+  const splitOuterW = config.showBorder ? width - 0.2 - config.borderWidth * 2 : width;
+  const splitOuterH = config.showBorder ? faceHeight - 0.2 - config.borderWidth * 2 : faceHeight;
+  const splitZoneW = isSplit ? (splitOuterW - dividerW * (sections - 1)) / sections : splitOuterW;
+  const perSectionHoles: THREE.Path[][] = Array.from({ length: sections }, () => []);
+  const perSectionIslands: THREE.Shape[][] = Array.from({ length: sections }, () => []);
+
+  // Add vertical divider bars when split
+  if (showDividers) {
+    const divH = Math.max(2, splitOuterH);
+    for (let i = 1; i < sections; i++) {
+      const divX = -splitOuterW / 2 + i * splitZoneW + (i - 0.5) * dividerW;
+      const divShape = createRoundedRectShape(dividerW, divH, 0);
+      const divGeo = new THREE.ExtrudeGeometry(divShape, {
+        depth: featureDepth,
+        bevelEnabled: false,
+        curveSegments: 1,
+      });
+      divGeo.translate(divX, 0, 0);
+      borderGeos.push(divGeo);
+    }
+  }
+
+  if (borderGeos.length > 0) {
+    const mergedBorder = mergeSafe(borderGeos);
+    borderGeos.forEach((g) => g.dispose());
+    if (mergedBorder) {
+      seatOnSurface(mergedBorder);
+      parts.push({
+        id: 'border',
+        name: 'Border Frame',
+        color: config.colors.border,
+        geometry: mergedBorder,
+        previewZOffset: featurePreviewLift,
+      });
+    }
+  }
+
+  // 3. CONTENT LAYOUT (single section OR multi-section split)
+  const font = getFont(config.fontChoice);
+  let effectivePrimaryFontSize = config.fontSize;
+  let effectiveSecondaryFontSize = config.secondaryFontSize;
+
+  if (isSplit) {
+    const padSectionX = 1.0;
+    const padSectionY = 0.8;
+    const textGeos: THREE.BufferGeometry[] = [];
+    const zoneAvailW = Math.max(3, splitZoneW - padSectionX * 2);
+    const zoneAvailH = Math.max(3, splitOuterH - padSectionY * 2);
+    const fallbackTexts = ['A', 'B', 'C', 'D'];
+    const labels = config.sectionTexts ?? [];
+
+    let minEffectiveSize = config.fontSize;
+
+    for (let i = 0; i < sections; i++) {
+      const zoneCenterX = -splitOuterW / 2 + i * (splitZoneW + dividerW) + splitZoneW / 2;
+      const text = (labels[i] ?? fallbackTexts[i] ?? '').trim();
+      if (!text) continue;
+
+      let targetSize = config.autoFitText
+        ? Math.min(config.fontSize, zoneAvailH * 0.78)
+        : config.fontSize;
+      let obj = createTextMeshGeometry(text, font, targetSize, featureDepth);
+      if (obj && config.autoFitText && obj.width > zoneAvailW) {
+        const ratio = zoneAvailW / obj.width;
+        targetSize = Math.max(1.2, targetSize * ratio);
+        obj.geometry.dispose();
+        obj = createTextMeshGeometry(text, font, targetSize, featureDepth);
+      }
+      if (obj) {
+        minEffectiveSize = Math.min(minEffectiveSize, targetSize);
+        obj.geometry.translate(zoneCenterX, 0, 0);
+        textGeos.push(obj.geometry);
+        if (carvesTopLayer) {
+          // Cutouts are kept in zone-local coordinates (x=0) because zoneGeo translates by zoneCenterX
+          const cut = getTextCutouts(text, font, targetSize, 0, 0);
+          perSectionHoles[i].push(...cut.holes);
+          perSectionIslands[i].push(...cut.islands);
+        }
+      }
+    }
+
+    effectivePrimaryFontSize = minEffectiveSize;
+    effectiveSecondaryFontSize = config.secondaryFontSize;
+
+    const mergedText = mergeSafe(textGeos);
+    textGeos.forEach((g) => g.dispose());
+    if (mergedText) {
+      seatOnSurface(mergedText);
+      parts.push({
+        id: 'text',
+        name: 'Label Text',
+        color: config.colors.text,
+        geometry: mergedText,
+        previewZOffset: featurePreviewLift,
+      });
+    }
+  } else {
   const padX = Math.max(1.6, borderPad + 1.1);
   const padY = Math.max(1.0, borderPad + 0.7);
   const availW = Math.max(6, width - padX * 2);
@@ -643,7 +722,6 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
         : null;
 
   const hasIcon = Boolean(activeSvg) && config.layoutMode !== 'text-only';
-  const font = getFont(config.fontChoice);
 
   const primaryStr = config.primaryText.trim();
   const secondaryStr =
@@ -708,9 +786,6 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
   }
 
   // Create Text geometry (primary + optional secondary)
-  let effectivePrimaryFontSize = config.fontSize;
-  let effectiveSecondaryFontSize = config.secondaryFontSize;
-
   const textGeos: THREE.BufferGeometry[] = [];
   const hasPrimary = primaryStr.length > 0;
   const hasSecondary = secondaryStr.length > 0;
@@ -820,6 +895,7 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
       });
     }
   }
+  } // end single-section layout
 
   // If real 3D inlay or debossing, rebuild baseGeo with actual carved pockets in the top relief layer!
   if (carvesTopLayer) {
@@ -848,19 +924,45 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
         debossBaseGeos.push(floorFaceGeo);
       }
 
-      const topW = config.showBorder ? width - 0.2 - config.borderWidth * 2 : width;
-      const topH = config.showBorder ? faceHeight - 0.2 - config.borderWidth * 2 : faceHeight;
-      const topR = Math.max(0.1, faceRadius - (config.showBorder ? config.borderWidth : 0));
-      const topFaceShape = createRoundedRectShape(topW, topH, topR);
-      topFaceShape.holes.push(...debossHoles);
+      if (isSplit) {
+        // Build one separate top slab per section leaving clean channels for divider bars
+        for (let i = 0; i < sections; i++) {
+          const zoneCenterX = -splitOuterW / 2 + i * (splitZoneW + dividerW) + splitZoneW / 2;
+          const zoneShape = createRoundedRectShape(splitZoneW, splitOuterH, 0.2);
+          zoneShape.holes.push(...perSectionHoles[i]);
+          const zoneGeo = new THREE.ExtrudeGeometry(zoneShape, {
+            depth: carveDepth + 0.01,
+            bevelEnabled: false,
+            curveSegments: 8,
+          });
+          zoneGeo.translate(zoneCenterX, 0, Math.max(0, floorZ - 0.01));
+          debossBaseGeos.push(zoneGeo);
 
-      const topFaceGeo = new THREE.ExtrudeGeometry(topFaceShape, {
-        depth: carveDepth + 0.01,
-        bevelEnabled: false,
-        curveSegments: 10,
-      });
-      topFaceGeo.translate(0, 0, Math.max(0, floorZ - 0.01));
-      debossBaseGeos.push(topFaceGeo);
+          for (const island of perSectionIslands[i]) {
+            const islandGeo = new THREE.ExtrudeGeometry(island, {
+              depth: carveDepth + 0.01,
+              bevelEnabled: false,
+              curveSegments: 8,
+            });
+            islandGeo.translate(zoneCenterX, 0, Math.max(0, floorZ - 0.01));
+            debossBaseGeos.push(islandGeo);
+          }
+        }
+      } else {
+        const topW = config.showBorder ? width - 0.2 - config.borderWidth * 2 : width;
+        const topH = config.showBorder ? faceHeight - 0.2 - config.borderWidth * 2 : faceHeight;
+        const topR = Math.max(0.1, faceRadius - (config.showBorder ? config.borderWidth : 0));
+        const topFaceShape = createRoundedRectShape(topW, topH, topR);
+        topFaceShape.holes.push(...debossHoles);
+
+        const topFaceGeo = new THREE.ExtrudeGeometry(topFaceShape, {
+          depth: carveDepth + 0.01,
+          bevelEnabled: false,
+          curveSegments: 10,
+        });
+        topFaceGeo.translate(0, 0, Math.max(0, floorZ - 0.01));
+        debossBaseGeos.push(topFaceGeo);
+      }
     } else {
       // flat plate
       const floorShape = createRoundedRectShape(width, height, radius);
@@ -871,19 +973,44 @@ export function generateLabel(config: LabelConfig): GeneratedLabel {
       });
       debossBaseGeos.push(floorGeo);
 
-      const topW = config.showBorder ? width - 0.2 - config.borderWidth * 2 : width;
-      const topH = config.showBorder ? height - 0.2 - config.borderWidth * 2 : height;
-      const topR = Math.max(0.1, radius - (config.showBorder ? config.borderWidth : 0));
-      const topFaceShape = createRoundedRectShape(topW, topH, topR);
-      topFaceShape.holes.push(...debossHoles);
+      if (isSplit) {
+        for (let i = 0; i < sections; i++) {
+          const zoneCenterX = -splitOuterW / 2 + i * (splitZoneW + dividerW) + splitZoneW / 2;
+          const zoneShape = createRoundedRectShape(splitZoneW, splitOuterH, 0.2);
+          zoneShape.holes.push(...perSectionHoles[i]);
+          const zoneGeo = new THREE.ExtrudeGeometry(zoneShape, {
+            depth: carveDepth + 0.01,
+            bevelEnabled: false,
+            curveSegments: 8,
+          });
+          zoneGeo.translate(zoneCenterX, 0, Math.max(0, floorZ - 0.01));
+          debossBaseGeos.push(zoneGeo);
 
-      const topFaceGeo = new THREE.ExtrudeGeometry(topFaceShape, {
-        depth: carveDepth,
-        bevelEnabled: false,
-        curveSegments: 10,
-      });
-      topFaceGeo.translate(0, 0, floorZ);
-      debossBaseGeos.push(topFaceGeo);
+          for (const island of perSectionIslands[i]) {
+            const islandGeo = new THREE.ExtrudeGeometry(island, {
+              depth: carveDepth + 0.01,
+              bevelEnabled: false,
+              curveSegments: 8,
+            });
+            islandGeo.translate(zoneCenterX, 0, Math.max(0, floorZ - 0.01));
+            debossBaseGeos.push(islandGeo);
+          }
+        }
+      } else {
+        const topW = config.showBorder ? width - 0.2 - config.borderWidth * 2 : width;
+        const topH = config.showBorder ? height - 0.2 - config.borderWidth * 2 : height;
+        const topR = Math.max(0.1, radius - (config.showBorder ? config.borderWidth : 0));
+        const topFaceShape = createRoundedRectShape(topW, topH, topR);
+        topFaceShape.holes.push(...debossHoles);
+
+        const topFaceGeo = new THREE.ExtrudeGeometry(topFaceShape, {
+          depth: carveDepth,
+          bevelEnabled: false,
+          curveSegments: 10,
+        });
+        topFaceGeo.translate(0, 0, floorZ);
+        debossBaseGeos.push(topFaceGeo);
+      }
     }
 
     // Add positive islands (centers of O, D, A, hex nut, washer, etc.)

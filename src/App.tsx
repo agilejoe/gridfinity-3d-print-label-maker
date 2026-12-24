@@ -434,9 +434,14 @@ export function App() {
   };
 
   const isBatchExport = viewMode === 'batch' && batchItems.length > 0;
+  const isSplitLabel = (config.sections ?? 1) > 1;
+  const splitSlug = (config.sectionTexts ?? [])
+    .slice(0, config.sections ?? 1)
+    .filter(Boolean)
+    .join('-');
   const filenameBase = isBatchExport
     ? `gridfinity-batch-${batchItems.length}-labels`
-    : `gridfinity-${config.binPreset}-${config.primaryText || 'label'}`;
+    : `gridfinity-${config.binPreset}-${isSplitLabel ? `${config.sections}sec-${splitSlug || 'split'}` : config.primaryText || 'label'}`;
 
   const handleExportSTL = async () => {
     setExporting('stl');
@@ -759,6 +764,8 @@ export function App() {
                 {isBatchExport
                   ? `Plate · ${batchItems.length} labels`
                   : `${
+                      isSplitLabel ? `${config.sections} sections · ` : ''
+                    }${
                       config.mountStyle === 'slide-tab'
                         ? 'Slide-in Tab'
                         : config.mountStyle === 'angled'
