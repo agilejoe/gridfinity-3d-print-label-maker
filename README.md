@@ -94,3 +94,9 @@ Then open **OrcaSlicer → File → Plugins** to enable **Gridfinity 3D Print La
 - Three.js (`ExtrudeGeometry`, `TextGeometry`, `SVGLoader`, `STLExporter`, `OrbitControls`)
 - JSZip (client-side 3MF archive generation)
 - Lucide React
+
+## Support
+
+This project and OrcaSlicer plugin are completely free. If you find it useful and want to support development:
+
+- [Buy me a coffee](https://www.buymeacoffee.com/ocampoj)

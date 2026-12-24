@@ -119,11 +119,13 @@ import os
 import re
 import subprocess
 import sys
+import webbrowser
 
 import orca
 
 OUTPUT_DIRNAME = "gridfinity_labels_output"
 VERSION = "${version}"
+SUPPORT_URL = "https://www.buymeacoffee.com/ocampoj"
 
 IS_WINDOWS = sys.platform.startswith("win")
 IS_MACOS = sys.platform == "darwin"
@@ -213,6 +215,13 @@ class _GridfinityLabelsCore:
 
         if msg_type == "ping":
             reply({"type": "host_info", "version": VERSION})
+            return
+
+        if msg_type == "open_support":
+            try:
+                webbrowser.open(SUPPORT_URL)
+            except Exception as exc:
+                print(f"[gridfinity-labels] could not open support url: {exc}", file=sys.stderr, flush=True)
             return
 
         if msg_type == "save_file":

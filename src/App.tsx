@@ -11,7 +11,7 @@ import {
   parseBulkLabels,
 } from './lib/batch';
 import { exportTo3MF, exportToSTL } from './lib/export';
-import { isRunningInOrcaSlicer, onOrcaMessage } from './lib/orcaBridge';
+import { isRunningInOrcaSlicer, onOrcaMessage, openSupportLinkInOrca } from './lib/orcaBridge';
 import { evaluatePrintability } from './lib/printability';
 import { ControlsPanel } from './components/ControlsPanel';
 import { LabelViewport } from './components/LabelViewport';
@@ -24,6 +24,7 @@ import {
   Ruler,
   Printer,
   Plus,
+  Coffee,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'gridfinity-3d-label-config-v1';
@@ -495,6 +496,21 @@ export function App() {
                   {warningCount} tip{warningCount > 1 ? 's' : ''}
                 </span>
               )}
+              <a
+                href="https://www.buymeacoffee.com/ocampoj"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (openSupportLinkInOrca()) {
+                    e.preventDefault();
+                  }
+                }}
+                className="flex items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-800/80 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200 transition hover:border-amber-500/60 hover:text-amber-300"
+                title="Voluntary support — this tool is free"
+              >
+                <Coffee className="h-3 w-3 text-amber-400" />
+                Buy me a coffee
+              </a>
             </div>
           </footer>
         </main>
