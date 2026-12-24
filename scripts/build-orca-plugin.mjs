@@ -192,20 +192,8 @@ def _get_output_dir() -> str:
 
 
 def _find_macos_app():
-    candidates = []
-    try:
-        res = subprocess.run(
-            ["/bin/ps", "-p", str(os.getpid()), "-o", "comm="],
-            capture_output=True, text=True, timeout=3
-        )
-        if res.returncode == 0 and res.stdout.strip():
-            candidates.append(res.stdout.strip())
-    except Exception:
-        pass
     if sys.executable:
-        candidates.append(sys.executable)
-    for cand in candidates:
-        p = os.path.abspath(cand)
+        p = os.path.abspath(sys.executable)
         while p and p != "/" and not p.endswith(".app"):
             p = os.path.dirname(p)
         if p.endswith(".app") and os.path.exists(p):
