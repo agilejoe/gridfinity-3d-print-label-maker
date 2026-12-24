@@ -24,6 +24,7 @@ import {
   Ruler,
   Printer,
   Plus,
+  HelpCircle,
   Copy,
   Check,
   X,
@@ -124,6 +125,7 @@ export function App() {
   const [viewMode, setViewMode] = useState<'single' | 'batch'>('single');
   const [exporting, setExporting] = useState<'stl' | '3mf' | 'plate' | null>(null);
   const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [exportHelpOpen, setExportHelpOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportCopied, setSupportCopied] = useState(false);
   const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
@@ -158,10 +160,10 @@ export function App() {
         setOrcaNotice({
           kind: 'ok',
           text: msg.opened
-            ? `Added ${msg.filename} to build plate`
-            : `Saved ${msg.filename} → ${msg.path}`,
+            ? `Opened ${msg.filename} in a new OrcaSlicer window`
+            : `Saved ${msg.filename} — drag it onto an existing plate to merge`,
         });
-        setTimeout(() => setOrcaNotice(null), 5000);
+        setTimeout(() => setOrcaNotice(null), 5500);
       } else if (msg.type === 'save_failed') {
         setOrcaNotice({
           kind: 'error',
@@ -412,18 +414,77 @@ export function App() {
                   : 'Export 3MF (AMS)'}
           </button>
           {inOrca && (
-            <button
-              onClick={handleAddToBuildPlate}
-              disabled={exporting !== null}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              {exporting === 'plate'
-                ? 'Adding...'
-                : isBatchExport
-                  ? `Add Plate (${batchItems.length})`
-                  : 'Add to Build Plate'}
-            </button>
+            <div className="relative flex items-center gap-1">
+              <button
+                onClick={handleAddToBuildPlate}
+                disabled={exporting !== null}
+                title="Opens the multi-color 3MF as a new OrcaSlicer project window"
+                className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:opacity-60"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                {exporting === 'plate'
+                  ? 'Opening...'
+                  : isBatchExport
+                    ? `Open Plate (${batchItems.length})`
+                    : 'Open as 3MF'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setExportHelpOpen((prev) => !prev)}
+                aria-expanded={exportHelpOpen}
+                aria-label="Export options help"
+                title="Which export option should I use?"
+                className={`rounded-lg border p-1.5 transition ${
+                  exportHelpOpen
+                    ? 'border-amber-500/60 bg-zinc-800 text-amber-400'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+
+              {exportHelpOpen && (
+                <div className="absolute right-0 top-10 z-40 w-80 rounded-xl border border-zinc-700 bg-zinc-900 p-3.5 text-left text-[11px] leading-relaxed text-zinc-300 shadow-2xl">
+                  <button
+                    type="button"
+                    onClick={() => setExportHelpOpen(false)}
+                    aria-label="Close export help"
+                    className="absolute right-2.5 top-2.5 rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <p className="pr-5 text-xs font-semibold text-amber-300">
+                    Which export option should I use?
+                  </p>
+                  <ul className="mt-2 space-y-2 text-zinc-400">
+                    <li>
+                      <span className="font-semibold text-zinc-100">Open as 3MF</span>{' '}
+                      <span className="text-[10px] text-amber-400">(New window)</span>
+                      <br />
+                      Best for printing labels by themselves. Keeps multi-color filament slots and
+                      per-object Arachne/ironing settings.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-zinc-100">Save 3MF</span>{' '}
+                      <span className="text-[10px] text-emerald-400">(Existing project)</span>
+                      <br />
+                      Already have a Gridfinity plate open? Save the file and drag it onto your
+                      existing plate so it merges cleanly as a multi-color object.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-zinc-100">Export STL</span>{' '}
+                      <span className="text-[10px] text-zinc-400">(Geometry only)</span>
+                      <br />
+                      Single-color mesh for filament-swap prints or CAD remixing.
+                    </li>
+                  </ul>
+                  <p className="mt-2.5 border-t border-zinc-800 pt-2 text-[10px] text-zinc-500">
+                    Why a new window? OrcaSlicer treats opened <code className="text-zinc-400">.3mf</code>{' '}
+                    files as new projects rather than merging into the active tab.
+                  </p>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </header>

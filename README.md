@@ -85,7 +85,7 @@ Then open **OrcaSlicer → File → Plugins** to enable **Gridfinity 3D Print La
 OrcaSlicer 2.5+ uses a built-in CPython audit hook to ask for consent before plugins write files outside the app or invoke OS commands:
 
 - **Zero network / telemetry / external scripts**: The plugin is 100% self-contained and works completely offline. Clicking **Buy me a coffee** opens a copy-link popover instead of making network or browser-launch calls.
-- **When clicking `Add to Build Plate`**: To hand the generated `.3mf` directly to your running OrcaSlicer instance, the plugin asks the OS to open the file you just created:
+- **When clicking `Open as 3MF` (new OrcaSlicer window)**: OrcaSlicer treats opened `.3mf` files as new projects (preserving multi-color filament slots and per-object print settings). To add labels to an **existing** Gridfinity project plate, click **Save 3MF** and drag the saved file onto your current plate. Opening via **Open as 3MF** asks the OS to launch the file you just created:
   - **macOS**: `/usr/bin/open -a <OrcaSlicer.app> <file.3mf>`
   - **Windows**: `os.startfile(<file.3mf>)`
   - **Linux**: `xdg-open <file.3mf>`
