@@ -415,6 +415,34 @@ export function App() {
     }
   };
 
+  const handleApplyColorsToBatch = (
+    colors: LabelConfig['colors'],
+    profileName?: string
+  ) => {
+    if (batchItems.length === 0) return;
+    const previous = batchItems;
+    setBatchItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        config: {
+          ...item.config,
+          colors: { ...colors },
+        },
+      }))
+    );
+    setOrcaNotice({
+      kind: 'ok',
+      text: profileName
+        ? `Updated ${previous.length} label${previous.length === 1 ? '' : 's'} to ${profileName}.`
+        : `Applied colors to all ${previous.length} label${previous.length === 1 ? '' : 's'}.`,
+      undoAction: () => {
+        setBatchItems(previous);
+        setOrcaNotice(null);
+      },
+    });
+    setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
+  };
+
   const handleResetConfig = () => {
     const previous = cloneConfig(config);
     setConfig(DEFAULT_CONFIG);
@@ -677,6 +705,7 @@ export function App() {
           onDuplicateBatchItem={handleDuplicateBatchItem}
           onRemoveBatchItem={handleRemoveBatchItem}
           onClearBatch={handleClearBatch}
+          onApplyColorsToBatch={handleApplyColorsToBatch}
           onChangeBatchLayout={handleChangeBatchLayout}
           onViewModeChange={setViewMode}
           activeTab={activeTab}

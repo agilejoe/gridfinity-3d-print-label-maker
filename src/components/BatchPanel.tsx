@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { BatchItem, BatchLayoutOptions, LabelConfig } from '../types';
 import { PLATE_PRESETS, previewBulkLabels } from '../lib/batch';
+import { COLOR_PROFILES } from '../data/presets';
 import { HARDWARE_ICONS, getIconById } from '../data/icons';
 import {
   Plus,
@@ -15,6 +16,7 @@ import {
   LayoutGrid,
   Sparkles,
   Check,
+  Palette,
 } from 'lucide-react';
 
 interface BatchPanelProps {
@@ -31,6 +33,7 @@ interface BatchPanelProps {
   onDuplicateItem: (item: BatchItem) => void;
   onRemoveItem: (id: string) => void;
   onClearAll: () => void;
+  onApplyColors: (colors: LabelConfig['colors'], profileName?: string) => void;
   onChangeLayout: (patch: Partial<BatchLayoutOptions>) => void;
 }
 
@@ -54,6 +57,7 @@ export function BatchPanel({
   onDuplicateItem,
   onRemoveItem,
   onClearAll,
+  onApplyColors,
   onChangeLayout,
 }: BatchPanelProps) {
   const [bulkOpen, setBulkOpen] = useState(items.length === 0);
@@ -341,6 +345,76 @@ export function BatchPanel({
           </div>
         )}
       </section>
+
+      {/* Plate Colors (bulk update all queued labels) */}
+      {items.length > 0 && (
+        <section className="space-y-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              <Palette className="h-3.5 w-3.5" />
+              Plate Colors
+            </span>
+            <span className="text-[10px] text-zinc-500">All {items.length} labels</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {COLOR_PROFILES.map((profile) => {
+              const allMatch = items.every(
+                (it) =>
+                  it.config.colors.base.toLowerCase() === profile.colors.base.toLowerCase() &&
+                  it.config.colors.text.toLowerCase() === profile.colors.text.toLowerCase() &&
+                  it.config.colors.icon.toLowerCase() === profile.colors.icon.toLowerCase() &&
+                  it.config.colors.border.toLowerCase() === profile.colors.border.toLowerCase()
+              );
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  title={`${profile.description} — apply to all ${items.length} queued labels`}
+                  onClick={() => onApplyColors(profile.colors, profile.name)}
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${
+                    allMatch
+                      ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                      : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900'
+                  }`}
+                >
+                  <span className="flex shrink-0 -space-x-1">
+                    {[profile.colors.base, profile.colors.text, profile.colors.icon].map(
+                      (hex, idx) => (
+                        <span
+                          key={`${profile.id}-${idx}`}
+                          style={{ backgroundColor: hex }}
+                          className="h-3 w-3 rounded-full border border-zinc-950 ring-1 ring-white/15"
+                        />
+                      )
+                    )}
+                  </span>
+                  <span className="truncate text-[10px] font-semibold">{profile.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onApplyColors(templateConfig.colors)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-200"
+          >
+            <span className="flex shrink-0 -space-x-1">
+              {[templateConfig.colors.base, templateConfig.colors.text, templateConfig.colors.icon].map(
+                (hex, idx) => (
+                  <span
+                    key={`batch-curr-${idx}`}
+                    style={{ backgroundColor: hex }}
+                    className="h-3 w-3 rounded-full border border-zinc-950 ring-1 ring-white/15"
+                  />
+                )
+              )}
+            </span>
+            Match Current Label Colors
+          </button>
+        </section>
+      )}
 
       {/* Plate Size & Spacing */}
       <section className="space-y-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">

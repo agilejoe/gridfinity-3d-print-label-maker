@@ -10,7 +10,7 @@ import {
   MountStyle,
   ReliefStyle,
 } from '../types';
-import { FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
+import { COLOR_PROFILES, FILAMENT_SWATCHES, SIZE_PRESETS } from '../data/presets';
 import { IconPicker } from './IconPicker';
 import { BatchPanel } from './BatchPanel';
 import { HelpTip } from './HelpTip';
@@ -46,6 +46,7 @@ interface ControlsPanelProps {
   onDuplicateBatchItem: (item: BatchItem) => void;
   onRemoveBatchItem: (id: string) => void;
   onClearBatch: () => void;
+  onApplyColorsToBatch: (colors: LabelConfig['colors'], profileName?: string) => void;
   onChangeBatchLayout: (patch: Partial<BatchLayoutOptions>) => void;
   onViewModeChange: (mode: 'single' | 'batch') => void;
   activeTab?: TabId;
@@ -153,6 +154,7 @@ export function ControlsPanel({
   onDuplicateBatchItem,
   onRemoveBatchItem,
   onClearBatch,
+  onApplyColorsToBatch,
   onChangeBatchLayout,
   onViewModeChange,
   activeTab: controlledTab,
@@ -798,6 +800,69 @@ export function ControlsPanel({
                 />
               )}
             </section>
+
+            {/* Quick Color Profiles */}
+            <section className="space-y-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                Color Profiles
+              </h3>
+              <div className="grid grid-cols-2 gap-1.5">
+                {COLOR_PROFILES.map((profile) => {
+                  const isActive =
+                    config.colors.base.toLowerCase() === profile.colors.base.toLowerCase() &&
+                    config.colors.text.toLowerCase() === profile.colors.text.toLowerCase() &&
+                    config.colors.icon.toLowerCase() === profile.colors.icon.toLowerCase() &&
+                    config.colors.border.toLowerCase() === profile.colors.border.toLowerCase();
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      title={profile.description}
+                      onClick={() => onChange({ colors: { ...profile.colors } })}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                        isActive
+                          ? 'border-amber-500 bg-amber-500/15 text-amber-200'
+                          : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900'
+                      }`}
+                    >
+                      <span className="flex shrink-0 -space-x-1">
+                        {[profile.colors.base, profile.colors.text, profile.colors.icon].map(
+                          (hex, idx) => (
+                            <span
+                              key={`${profile.id}-${idx}`}
+                              style={{ backgroundColor: hex }}
+                              className="h-3.5 w-3.5 rounded-full border border-zinc-950 ring-1 ring-white/15"
+                            />
+                          )
+                        )}
+                      </span>
+                      <span className="truncate text-[11px] font-semibold">{profile.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {batchItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onApplyColorsToBatch(config.colors)}
+                  className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                >
+                  <span className="flex shrink-0 -space-x-1">
+                    {[config.colors.base, config.colors.text, config.colors.icon].map(
+                      (hex, idx) => (
+                        <span
+                          key={`apply-curr-${idx}`}
+                          style={{ backgroundColor: hex }}
+                          className="h-3 w-3 rounded-full border border-zinc-950 ring-1 ring-white/15"
+                        />
+                      )
+                    )}
+                  </span>
+                  Apply to All {batchItems.length} Queued Label{batchItems.length === 1 ? '' : 's'}
+                </button>
+              )}
+            </section>
           </>
         )}
 
@@ -1120,6 +1185,7 @@ export function ControlsPanel({
             onDuplicateItem={onDuplicateBatchItem}
             onRemoveItem={onRemoveBatchItem}
             onClearAll={onClearBatch}
+            onApplyColors={onApplyColorsToBatch}
             onChangeLayout={onChangeBatchLayout}
           />
         )}

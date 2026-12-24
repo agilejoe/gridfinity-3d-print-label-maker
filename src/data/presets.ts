@@ -42,6 +42,52 @@ export const FILAMENT_SWATCHES = [
   { name: 'Yellow', hex: '#eab308' },
 ];
 
+export interface ColorProfile {
+  id: string;
+  name: string;
+  description: string;
+  colors: LabelConfig['colors'];
+}
+
+export const COLOR_PROFILES: ColorProfile[] = [
+  {
+    id: 'mono-gray',
+    name: '1-Color',
+    description: 'Single-color fast print (Cool Gray)',
+    colors: { base: '#64748b', text: '#64748b', icon: '#64748b', border: '#64748b' },
+  },
+  {
+    id: 'black-white',
+    name: 'Black / White',
+    description: 'High-contrast 2-color',
+    colors: { base: '#1e1f22', text: '#f4f4f5', icon: '#f4f4f5', border: '#f4f4f5' },
+  },
+  {
+    id: 'white-black',
+    name: 'White / Black',
+    description: 'Clean light 2-color',
+    colors: { base: '#f4f4f5', text: '#1e1f22', icon: '#1e1f22', border: '#1e1f22' },
+  },
+  {
+    id: 'black-amber',
+    name: 'Black / Amber',
+    description: 'Classic workshop 3-color',
+    colors: { base: '#1e1f22', text: '#f4f4f5', icon: '#f59e0b', border: '#f59e0b' },
+  },
+  {
+    id: 'black-green',
+    name: 'Black / Green',
+    description: 'Dark 2-color accent',
+    colors: { base: '#1e1f22', text: '#10b981', icon: '#10b981', border: '#10b981' },
+  },
+  {
+    id: 'blue-white',
+    name: 'Blue / White',
+    description: 'Cool 2-color contrast',
+    colors: { base: '#3b82f6', text: '#f4f4f5', icon: '#f4f4f5', border: '#f4f4f5' },
+  },
+];
+
 export const DEFAULT_CONFIG: LabelConfig = {
   mountStyle: 'slide-tab',
   reliefStyle: 'inlay',
