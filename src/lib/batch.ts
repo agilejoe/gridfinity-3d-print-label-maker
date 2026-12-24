@@ -252,16 +252,19 @@ export interface BulkParsePreviewRow {
   item: BatchItem;
   iconToken: string | null;
   iconMatched: boolean;
+  sectionCount: number;
+  tooManySections: boolean;
 }
 
 /**
  * Parses a quick newline-delimited list into BatchItems inheriting the base config.
  * Supported formats per line (subtitle is optional):
- *   M3x12                        -> uses current subtitle & icon
- *   M3x12, DIN 912               -> sets subtitle, uses current icon
+ *   M3x12                        -> single label (inherits subtitle & icon)
+ *   M3x12, DIN 912               -> single label with subtitle
  *   M3x12, socket-head           -> smart match: empty subtitle + socket-head icon
  *   M3x12, , socket-head         -> explicit empty subtitle + socket-head icon
- *   M3x12, DIN 912, socket-head  -> sets subtitle + socket-head icon
+ *   M3x12, DIN 912, socket-head  -> full 3-column single label
+ *   M3x8 | M3x12                 -> split multi-section label (2-4 sections, text-only)
  */
 export function previewBulkLabels(
   rawText: string,
@@ -273,6 +276,40 @@ export function previewBulkLabels(
   lines.forEach((origLine, idx) => {
     const line = origLine.trim();
     if (!line || line.startsWith('#')) return;
+
+    // Check for pipe-delimited split label (e.g. "M3x8 | M3x12" or "NUT | WASH | SPR")
+    const firstCommaCol = line.split(/[,\t;]/)[0]?.trim() ?? '';
+    if (firstCommaCol.includes('|')) {
+      const rawSections = firstCommaCol
+        .split('|')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+
+      if (rawSections.length >= 2) {
+        const tooManySections = rawSections.length > 4;
+        const clamped = rawSections.slice(0, 4);
+        const cfg = cloneConfig(templateConfig);
+        cfg.sections = clamped.length as 2 | 3 | 4;
+        cfg.sectionTexts = clamped;
+        cfg.showDividers = true;
+        cfg.primaryText = clamped.join(' | ');
+        cfg.secondaryText = '';
+        cfg.showStandardCode = false;
+        cfg.iconId = 'none';
+        cfg.layoutMode = 'text-only';
+
+        results.push({
+          lineNumber: idx + 1,
+          rawLine: line,
+          item: { id: createBatchId(), config: cfg },
+          iconToken: null,
+          iconMatched: true,
+          sectionCount: clamped.length,
+          tooManySections,
+        });
+        return;
+      }
+    }
 
     const cols = line.split(/[,\t;]/).map((c) => c.trim());
     const primaryText = cols[0] ?? '';
@@ -323,6 +360,7 @@ export function previewBulkLabels(
     }
 
     const cfg = cloneConfig(templateConfig);
+    cfg.sections = 1;
     cfg.primaryText = primaryText;
     cfg.secondaryText = secondaryText;
     cfg.showStandardCode = showStandardCode;
@@ -339,6 +377,8 @@ export function previewBulkLabels(
       item: { id: createBatchId(), config: cfg },
       iconToken,
       iconMatched,
+      sectionCount: 1,
+      tooManySections: false,
     });
   });
 

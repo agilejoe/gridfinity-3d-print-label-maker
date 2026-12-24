@@ -239,6 +239,33 @@ async function main() {
     previewBulkLabels('BAD, , nonexistent-icon-id', DEFAULT_CONFIG)[0].iconMatched === false
   );
 
+  // Pipe-delimited multi-section bulk syntax
+  const splitRows = previewBulkLabels(
+    ['M3x8 | M3x12', 'M3x8|M3x12|', 'A | B | C | D | E', 'M3x16, DIN 912, socket-head'].join('\n'),
+    { ...DEFAULT_CONFIG, sections: 2 }
+  );
+  assert(
+    'Pipe split parses 2 sections (M3x8 | M3x12) with dividers on',
+    splitRows[0].sectionCount === 2 &&
+      splitRows[0].item.config.sections === 2 &&
+      splitRows[0].item.config.sectionTexts?.[0] === 'M3x8' &&
+      splitRows[0].item.config.sectionTexts?.[1] === 'M3x12' &&
+      splitRows[0].item.config.showDividers === true &&
+      splitRows[0].item.config.iconId === 'none'
+  );
+  assert(
+    'Trailing empty pipe ignored (M3x8|M3x12| -> 2 sections)',
+    splitRows[1].sectionCount === 2 && !splitRows[1].tooManySections
+  );
+  assert(
+    'More than 4 pipe sections capped at 4 and flagged',
+    splitRows[2].sectionCount === 4 && splitRows[2].tooManySections
+  );
+  assert(
+    'Whole label stays 1 section even when editor is set to 2 sections',
+    splitRows[3].sectionCount === 1 && splitRows[3].item.config.sections === 1
+  );
+
   // 4. Batch plate packing (6x 1U labels on 330x320 Auto should NOT collapse to 1 skinny row)
   const sixItems = previewBulkLabels(
     [

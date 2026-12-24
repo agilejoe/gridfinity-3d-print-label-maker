@@ -34,12 +34,11 @@ interface BatchPanelProps {
   onChangeLayout: (patch: Partial<BatchLayoutOptions>) => void;
 }
 
-const SAMPLE_BULK = `M3x8, DIN 912, socket-head
-M3x10, DIN 912, socket-head
-M3x12, DIN 912, socket-head
+const SAMPLE_BULK = `M3x8 | M3x12
 M3x16, DIN 912, socket-head
 M3 NUT, DIN 934, hex-nut
-M3 WASH, DIN 125, flat-washer`;
+M3 WASH, DIN 125, flat-washer
+NUT | WASH | SPR`;
 
 export function BatchPanel({
   templateConfig,
@@ -70,7 +69,9 @@ export function BatchPanel({
     [bulkText, templateConfig]
   );
 
-  const unknownIconCount = previewRows.filter((r) => r.iconToken && !r.iconMatched).length;
+  const unknownIconCount = previewRows.filter(
+    (r) => (r.iconToken && !r.iconMatched) || r.tooManySections
+  ).length;
 
   const filteredRefIcons = useMemo(() => {
     const q = iconRefQuery.trim().toLowerCase();
@@ -152,9 +153,9 @@ export function BatchPanel({
         {bulkOpen && (
           <div className="space-y-2.5 border-t border-zinc-800/70 p-3">
             <div className="space-y-0.5 text-[10px] leading-relaxed text-zinc-500">
-              <div>One label per line (subtitle is optional):</div>
+              <div>One label per line (use <span className="font-mono text-zinc-300">|</span> for divided bins):</div>
               <div className="font-mono text-zinc-400">
-                M3x8 · M3x8, DIN 912 · M3x8, socket-head · M3x8, DIN 912, socket-head
+                M3x8 · M3x8, socket-head · M3x8, DIN 912, socket-head · M3x8 | M3x12
               </div>
             </div>
 
@@ -242,7 +243,7 @@ export function BatchPanel({
                   {unknownIconCount > 0 ? (
                     <span className="flex items-center gap-1 text-amber-400">
                       <AlertTriangle className="h-3 w-3" />
-                      {unknownIconCount} unknown icon
+                      {unknownIconCount} warning{unknownIconCount === 1 ? '' : 's'}
                     </span>
                   ) : (
                     <span className="flex items-center gap-1 text-emerald-400">
@@ -283,6 +284,16 @@ export function BatchPanel({
                             </span>
                           )}
                         </div>
+                        {row.sectionCount > 1 && !row.tooManySections && (
+                          <span className="shrink-0 rounded bg-zinc-800 px-1 font-mono text-[9px] text-zinc-300">
+                            {row.sectionCount}-sec
+                          </span>
+                        )}
+                        {row.tooManySections && (
+                          <span className="shrink-0 rounded bg-amber-500/20 px-1 font-mono text-[9px] text-amber-300">
+                            max 4
+                          </span>
+                        )}
                         {row.iconToken && !row.iconMatched && (
                           <span className="shrink-0 rounded bg-amber-500/20 px-1 font-mono text-[9px] text-amber-300">
                             ? {row.iconToken}
@@ -488,9 +499,16 @@ export function BatchPanel({
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
                         <span className="font-mono">{item.config.binPreset}</span>
-                        {item.config.showStandardCode && item.config.secondaryText && (
-                          <span className="truncate">· {item.config.secondaryText}</span>
+                        {(item.config.sections ?? 1) > 1 && (
+                          <span className="rounded bg-zinc-800 px-1 font-mono text-[9px] text-zinc-300">
+                            {item.config.sections}-sec
+                          </span>
                         )}
+                        {(item.config.sections ?? 1) === 1 &&
+                          item.config.showStandardCode &&
+                          item.config.secondaryText && (
+                            <span className="truncate">· {item.config.secondaryText}</span>
+                          )}
                       </div>
                     </div>
                     <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
