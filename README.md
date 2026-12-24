@@ -1,5 +1,7 @@
 # Gridfinity 3D Print Label Maker
 
+**Live Web App:** https://agilejoe.github.io/gridfinity-3d-print-label-maker/
+
 A 100% client-side web app for designing and exporting **3D-printable Gridfinity bin labels** with live interactive 3D preview, **multi-color 3MF (AMS/MMU)** export, and **binary STL** export — tuned for a **0.4 mm nozzle**.
 
 ## Features
