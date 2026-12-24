@@ -149,6 +149,19 @@ export function App() {
   const inOrca = useMemo(() => isRunningInOrcaSlicer(), []);
   const SUPPORT_URL = 'https://www.buymeacoffee.com/ocampoj';
 
+  // Close header/footer popovers on Escape
+  useEffect(() => {
+    if (!exportHelpOpen && !supportOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExportHelpOpen(false);
+        setSupportOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [exportHelpOpen, supportOpen]);
+
   const dismissQuickStart = (dontShowAgain: boolean) => {
     setShowQuickStart(false);
     if (dontShowAgain) {
@@ -662,7 +675,7 @@ export function App() {
           )}
           {orcaNotice && (
             <div
-              className={`absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
+              className={`pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
                 orcaNotice.kind === 'error'
                   ? 'border-red-500/40 bg-red-950/90 text-red-200'
                   : 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300'
