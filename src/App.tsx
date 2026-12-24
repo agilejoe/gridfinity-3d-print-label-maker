@@ -142,7 +142,11 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('type');
   const [showQuickStart, setShowQuickStart] = useState<boolean>(shouldShowQuickStart);
   const [exporting, setExporting] = useState<'stl' | '3mf' | 'plate' | null>(null);
-  const [orcaNotice, setOrcaNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [orcaNotice, setOrcaNotice] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+    undoAction?: () => void;
+  } | null>(null);
   const [exportHelpOpen, setExportHelpOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportCopied, setSupportCopied] = useState(false);
@@ -192,7 +196,7 @@ export function App() {
       setViewMode('single');
       setOrcaNotice({
         kind: 'ok',
-        text: 'Ready for 1-color printing: Embossed + Flat Plate. Export STL when done.',
+        text: 'Set up for 1 color! Pick your icon & text, then click Export STL.',
       });
       setTimeout(() => setOrcaNotice(null), 5000);
     } else if (choice === 'multi-color') {
@@ -211,7 +215,7 @@ export function App() {
       setViewMode('single');
       setOrcaNotice({
         kind: 'ok',
-        text: 'Ready for multi-color AMS/MMU: Flush Inlay + Slide-in Tab. Export 3MF when done.',
+        text: 'Set up for multiple colors! Pick your icon & text, then export 3MF.',
       });
       setTimeout(() => setOrcaNotice(null), 5000);
     } else {
@@ -223,7 +227,7 @@ export function App() {
       setViewMode('batch');
       setOrcaNotice({
         kind: 'ok',
-        text: 'Loaded a starter batch — click any row to edit, or export the whole plate.',
+        text: 'Starter set loaded — click any row to edit, or export the whole plate.',
       });
       setTimeout(() => setOrcaNotice(null), 5000);
     }
@@ -393,8 +397,36 @@ export function App() {
   };
 
   const handleClearBatch = () => {
+    const previous = batchItems;
+    const prevMode = viewMode;
     setBatchItems([]);
     setViewMode('single');
+    if (previous.length > 0) {
+      setOrcaNotice({
+        kind: 'ok',
+        text: `Cleared ${previous.length} label${previous.length === 1 ? '' : 's'} from queue.`,
+        undoAction: () => {
+          setBatchItems(previous);
+          setViewMode(prevMode);
+          setOrcaNotice(null);
+        },
+      });
+      setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
+    }
+  };
+
+  const handleResetConfig = () => {
+    const previous = cloneConfig(config);
+    setConfig(DEFAULT_CONFIG);
+    setOrcaNotice({
+      kind: 'ok',
+      text: 'Reset label to defaults.',
+      undoAction: () => {
+        setConfig(previous);
+        setOrcaNotice(null);
+      },
+    });
+    setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
   };
 
   const handleChangeBatchLayout = (patch: Partial<BatchLayoutOptions>) => {
@@ -459,7 +491,7 @@ export function App() {
               </span>
             </div>
             <p className="text-[11px] text-zinc-400">
-              Multi-color 3MF &amp; STL generator · Tuned for {config.nozzleDiameter} mm nozzle
+              Create printable bin labels · Ready for most home printers
             </p>
           </div>
         </div>
@@ -499,7 +531,7 @@ export function App() {
             Queue{batchItems.length > 0 ? ` (${batchItems.length})` : ''}
           </button>
           <button
-            onClick={() => setConfig(DEFAULT_CONFIG)}
+            onClick={handleResetConfig}
             className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
             title="Reset to defaults"
           >
@@ -531,8 +563,8 @@ export function App() {
                   ? 'Save Plate 3MF'
                   : 'Save 3MF'
                 : isBatchExport
-                  ? `Export Plate 3MF (${batchItems.length})`
-                  : 'Export 3MF (AMS)'}
+                  ? `Export Plate (${batchItems.length})`
+                  : 'Export 3MF'}
           </button>
           <div className="relative flex items-center gap-1">
             {inOrca && (
@@ -590,13 +622,13 @@ export function App() {
                   )}
                   <li>
                     <span className="font-semibold text-zinc-100">
-                      {inOrca ? 'Save 3MF' : 'Export 3MF (AMS)'}
+                      {inOrca ? 'Save 3MF' : 'Export 3MF'}
                     </span>{' '}
                     <span className="text-[10px] text-emerald-400">(Multi-color)</span>
                     <br />
                     {inOrca
                       ? 'Already have a Gridfinity plate open? Save the file and drag it onto your existing plate to merge cleanly.'
-                      : 'Best for Bambu Studio, OrcaSlicer, or PrusaSlicer. Keeps separate colors and recommended print settings.'}
+                      : 'Best for multi-color printers (Bambu Studio, OrcaSlicer, PrusaSlicer). Keeps your colors and recommended print settings.'}
                   </li>
                   <li>
                     <span className="font-semibold text-zinc-100">Export STL</span>{' '}
@@ -673,18 +705,7 @@ export function App() {
               </button>
             </div>
           )}
-          {orcaNotice && (
-            <div
-              className={`pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
-                orcaNotice.kind === 'error'
-                  ? 'border-red-500/40 bg-red-950/90 text-red-200'
-                  : 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300'
-              }`}
-            >
-              {orcaNotice.text}
-            </div>
-          )}
-          <div className="min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1">
             <LabelViewport
               label={activeLabel}
               reliefStyle={config.reliefStyle}
@@ -694,23 +715,49 @@ export function App() {
                   : undefined
               }
             />
+            {orcaNotice && (
+              <div
+                className={`absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
+                  orcaNotice.kind === 'error'
+                    ? 'border-red-500/40 bg-red-950/90 text-red-200'
+                    : 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300'
+                }`}
+              >
+                <span>{orcaNotice.text}</span>
+                {orcaNotice.undoAction && (
+                  <button
+                    type="button"
+                    onClick={orcaNotice.undoAction}
+                    className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-zinc-700"
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Bottom Spec & Printability Strip */}
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800 bg-zinc-900/90 px-4 py-2 text-xs">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-200">
                 <Ruler className="h-3.5 w-3.5 text-amber-400" />
-                {activeLabel.dimensions.width.toFixed(1)} ×{' '}
-                {activeLabel.dimensions.height.toFixed(1)} ×{' '}
-                {activeLabel.dimensions.totalThickness.toFixed(2)} mm
+                {activeLabel.dimensions.width.toFixed(0)} × {activeLabel.dimensions.height.toFixed(0)} mm
+                <span className="text-zinc-500">
+                  ({(activeLabel.dimensions.width / 25.4).toFixed(1)} ×{' '}
+                  {(activeLabel.dimensions.height / 25.4).toFixed(1)} in)
+                </span>
               </div>
               <div className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-                {activeLabel.parts.length} parts in 3MF
+                {(() => {
+                  const uniqueColors = new Set(activeLabel.parts.map((p) => p.color.toUpperCase()))
+                    .size;
+                  return `${uniqueColors} color${uniqueColors === 1 ? '' : 's'}`;
+                })()}
               </div>
               <div className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
                 {isBatchExport
-                  ? `Batch Plate · ${batchItems.length} labels`
+                  ? `Plate · ${batchItems.length} labels`
                   : `${
                       config.mountStyle === 'slide-tab'
                         ? 'Slide-in Tab'
@@ -719,38 +766,35 @@ export function App() {
                           : 'Flat Plate'
                     } · ${
                       config.reliefStyle === 'inlay'
-                        ? 'Flush Inlay'
+                        ? 'Flat & Smooth'
                         : config.reliefStyle === 'embossed'
-                          ? 'Embossed'
-                          : 'Debossed'
+                          ? 'Raised Letters'
+                          : 'Carved In'
                     }`}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {printabilityChecks.slice(0, 3).map((check) => (
-                <div
-                  key={check.id}
-                  className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] ${
-                    check.level === 'warn'
-                      ? 'bg-amber-500/15 text-amber-300'
-                      : 'bg-emerald-500/10 text-emerald-300'
-                  }`}
-                >
-                  {check.level === 'warn' ? (
-                    <AlertTriangle className="h-3 w-3 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="h-3 w-3 shrink-0" />
-                  )}
-                  <span className="max-w-[260px] truncate" title={check.message}>
-                    {check.message}
-                  </span>
+              {warningCount === 0 ? (
+                <div className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  Ready to print
                 </div>
-              ))}
-              {warningCount > 0 && (
-                <span className="text-[11px] font-medium text-amber-400">
-                  {warningCount} tip{warningCount > 1 ? 's' : ''}
-                </span>
+              ) : (
+                printabilityChecks
+                  .filter((c) => c.level === 'warn')
+                  .slice(0, 2)
+                  .map((check) => (
+                    <div
+                      key={check.id}
+                      className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] text-amber-300"
+                    >
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      <span className="max-w-[260px] truncate" title={check.message}>
+                        {check.message}
+                      </span>
+                    </div>
+                  ))
               )}
               <div className="ml-1 flex items-center gap-2 border-l border-zinc-700/80 pl-3">
                 <span className="hidden text-[11px] font-medium text-zinc-300 sm:inline">

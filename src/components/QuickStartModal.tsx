@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, ArrowRight, Box } from 'lucide-react';
 
 export type StarterChoice = 'single-color' | 'multi-color' | 'batch';
@@ -88,6 +88,14 @@ const OPTIONS: {
 export function QuickStartModal({ onChoose, onDismiss }: QuickStartModalProps) {
   const [selected, setSelected] = useState<StarterChoice>('multi-color');
   const activeOption = OPTIONS.find((o) => o.id === selected) ?? OPTIONS[0];
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onDismiss]);
 
   return (
     <div

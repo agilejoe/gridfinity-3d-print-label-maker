@@ -177,15 +177,15 @@ export function ControlsPanel({
   };
 
   const mountOptions: { id: MountStyle; title: string; desc: string }[] = [
-    { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Slides into bin lip' },
+    { id: 'slide-tab', title: 'Slide-in Tab', desc: 'Fits bin slot' },
     { id: 'flat', title: 'Flat Plate', desc: 'Tape or glue on' },
     { id: 'angled', title: 'Angled', desc: 'Tilted easy-read' },
   ];
 
   const reliefOptions: { id: ReliefStyle; title: string; desc: string }[] = [
-    { id: 'inlay', title: 'Flush Inlay', desc: 'Smooth multi-color' },
-    { id: 'embossed', title: 'Embossed', desc: 'Raised · 1 color ok' },
-    { id: 'debossed', title: 'Debossed', desc: 'Carved into plate' },
+    { id: 'inlay', title: 'Flat & Smooth', desc: 'Inlay · multi-color' },
+    { id: 'embossed', title: 'Raised Letters', desc: 'Embossed · 1 color ok' },
+    { id: 'debossed', title: 'Carved In', desc: 'Debossed · recessed' },
   ];
 
   const layoutOptions: { id: LayoutMode; title: string }[] = [
@@ -372,18 +372,20 @@ export function ControlsPanel({
                 </HelpTip>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
-                {SIZE_PRESETS.map((preset) => (
+                {SIZE_PRESETS.map((preset, idx) => (
                   <button
                     key={preset.id}
                     onClick={() => handleSizePreset(preset.id)}
-                    title={preset.description}
+                    title={`${preset.label} (${preset.description})`}
                     className={`rounded-lg border py-2 text-center transition ${
                       config.binPreset === preset.id
                         ? 'border-amber-500 bg-amber-500/15 text-amber-200'
                         : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700'
                     }`}
                   >
-                    <div className="text-xs font-bold">{preset.label}</div>
+                    <div className="text-[11px] font-bold">
+                      {idx === 0 ? '1 bin' : `${idx + 1} bins`}
+                    </div>
                     <div className="text-[9px] text-zinc-500">{preset.width}mm</div>
                   </button>
                 ))}
@@ -875,7 +877,7 @@ export function ControlsPanel({
             <section className="relative space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-zinc-400">Font (0.4 mm Optimized)</span>
+                  <span className="text-xs text-zinc-400">Font (Easy to print)</span>
                   <button
                     type="button"
                     onClick={() => setFontHelpOpen((prev) => !prev)}

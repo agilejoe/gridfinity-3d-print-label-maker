@@ -1,9 +1,12 @@
 import { LabelConfig, PrintabilityCheck } from '../types';
 
+/**
+ * Evaluates printability and emits plain-English outcome messages for the surface UI.
+ * Exact mm/nozzle/layer details stay in collapsed Dimensions & Geometry and "?" HelpTips.
+ */
 export function evaluatePrintability(config: LabelConfig): PrintabilityCheck[] {
   const checks: PrintabilityCheck[] = [];
   const nozzle = Math.max(0.1, config.nozzleDiameter);
-  const layerHeight = 0.2;
 
   // Border width vs nozzle
   if (config.showBorder) {
@@ -12,31 +15,31 @@ export function evaluatePrintability(config: LabelConfig): PrintabilityCheck[] {
       checks.push({
         id: 'border-thin',
         level: 'warn',
-        message: `Border (${config.borderWidth.toFixed(1)} mm) is under 1.5× your ${nozzle} mm nozzle — try ≥ ${(nozzle * 2).toFixed(1)} mm.`,
+        message: 'Border may be too thin to print cleanly — try making it wider.',
       });
     } else {
       checks.push({
         id: 'border-ok',
         level: 'ok',
-        message: `Border is ${perimeters.toFixed(1)} nozzle widths wide.`,
+        message: 'Border looks good.',
       });
     }
   }
 
-  // Primary text height check for 0.4 mm nozzle legibility
+  // Primary text legibility
   const minReadableText = nozzle === 0.4 ? 3.0 : nozzle * 7.5;
   if (config.primaryText.trim().length > 0) {
     if (config.fontSize < minReadableText) {
       checks.push({
         id: 'text-small',
         level: 'warn',
-        message: `Primary text (${config.fontSize.toFixed(1)} mm) may lose detail with a ${nozzle} mm nozzle — ≥ ${minReadableText.toFixed(1)} mm recommended.`,
+        message: 'Text may be too small to read clearly — try a shorter label or larger font.',
       });
     } else {
       checks.push({
         id: 'text-ok',
         level: 'ok',
-        message: `Primary text height (${config.fontSize.toFixed(1)} mm) is crisp for ${nozzle} mm.`,
+        message: 'Text size looks readable.',
       });
     }
   }
@@ -47,24 +50,23 @@ export function evaluatePrintability(config: LabelConfig): PrintabilityCheck[] {
       checks.push({
         id: 'subtext-small',
         level: 'warn',
-        message: `Subtitle (${config.secondaryFontSize.toFixed(1)} mm) is very fine for a ${nozzle} mm nozzle.`,
+        message: 'Subtitle text is very small and may look fuzzy when printed.',
       });
     }
   }
 
-  // Relief / Inlay layer count check
-  const layers = config.reliefDepth / layerHeight;
+  // Color depth / bleed-through check
   if (config.reliefDepth < 0.4) {
     checks.push({
       id: 'relief-shallow',
       level: 'warn',
-      message: `Relief depth (${config.reliefDepth.toFixed(2)} mm) is under 2 layers at 0.2 mm — light colors may show bleed-through.`,
+      message: 'Color layer is thin — light colors may look faded over a dark base.',
     });
   } else {
     checks.push({
       id: 'relief-ok',
       level: 'ok',
-      message: `Relief depth is ~${Math.round(layers)} layers at 0.2 mm layer height.`,
+      message: 'Good color depth.',
     });
   }
 
@@ -73,16 +75,7 @@ export function evaluatePrintability(config: LabelConfig): PrintabilityCheck[] {
     checks.push({
       id: 'tab-thin',
       level: 'warn',
-      message: `Base thickness should exceed flange thickness (${config.tabLipThickness.toFixed(1)} mm) by at least 0.4 mm.`,
-    });
-  }
-
-  // Multi-color tip
-  if (config.reliefStyle === 'inlay') {
-    checks.push({
-      id: 'inlay-tip',
-      level: 'ok',
-      message: 'Tip: Export 3MF and flip face-down on a textured PEI sheet for flush AMS prints.',
+      message: 'Label base is very thin for a slide-in tab — try increasing thickness.',
     });
   }
 
