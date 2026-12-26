@@ -166,6 +166,7 @@ export function App() {
     kind: 'ok' | 'error';
     text: string;
     undoAction?: () => void;
+    extraAction?: { label: string; onClick: () => void };
   } | null>(null);
   const [exportHelpOpen, setExportHelpOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -363,6 +364,51 @@ export function App() {
   const warningCount = printabilityChecks.filter((c) => c.level === 'warn').length;
 
   const updateConfig = (patch: Partial<LabelConfig>) => {
+    const prevSections = config.sections ?? 1;
+    const nextSections = patch.sections ?? prevSections;
+    if (prevSections > 1 && nextSections === 1 && patch.primaryText === undefined) {
+      const previous = cloneConfig(config);
+      const secTexts = (config.sectionTexts ?? []).slice(0, prevSections).filter(Boolean);
+      const joinedLegacy = secTexts.join(' | ');
+      const hadPipeText = config.primaryText.includes('|');
+      const fallbackText = secTexts[0] || config.primaryText;
+
+      if (hadPipeText && secTexts.length > 0) {
+        const pipeText = config.primaryText;
+        setConfig((prev) => ({ ...prev, ...patch, primaryText: fallbackText }));
+        setOrcaNotice({
+          kind: 'ok',
+          text: `Switched to 1 label (${fallbackText}). Split sections saved.`,
+          extraAction: {
+            label: `Keep "${pipeText}"`,
+            onClick: () => {
+              setConfig((prev) => ({ ...prev, sections: 1, primaryText: pipeText }));
+              setOrcaNotice(null);
+            },
+          },
+          undoAction: () => {
+            setConfig(previous);
+            setOrcaNotice(null);
+          },
+        });
+        setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 8000);
+        return;
+      }
+
+      if (joinedLegacy && secTexts.length > 1) {
+        setConfig((prev) => ({ ...prev, ...patch }));
+        setOrcaNotice({
+          kind: 'ok',
+          text: `Switched to 1 label. Your ${prevSections} split sections are saved.`,
+          undoAction: () => {
+            setConfig(previous);
+            setOrcaNotice(null);
+          },
+        });
+        setTimeout(() => setOrcaNotice((curr) => (curr?.undoAction ? null : curr)), 6000);
+        return;
+      }
+    }
     setConfig((prev) => ({ ...prev, ...patch }));
   };
 
@@ -605,7 +651,7 @@ export function App() {
         </div>
 
         {/* Quick Templates (only on extra-wide displays so export buttons never clip) */}
-        <div className="hidden items-center gap-1.5 min-[1680px]:flex">
+        <div className="hidden items-center gap-1.5 min-[1920px]:flex">
           <span className="mr-1 text-[11px] font-medium text-zinc-500">Templates:</span>
           {QUICK_TEMPLATES.map((tpl) => (
             <button
@@ -836,6 +882,15 @@ export function App() {
                 }`}
               >
                 <span>{orcaNotice.text}</span>
+                {orcaNotice.extraAction && (
+                  <button
+                    type="button"
+                    onClick={orcaNotice.extraAction.onClick}
+                    className="rounded-md border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[11px] font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-200"
+                  >
+                    {orcaNotice.extraAction.label}
+                  </button>
+                )}
                 {orcaNotice.undoAction && (
                   <button
                     type="button"

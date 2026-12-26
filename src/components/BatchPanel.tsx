@@ -287,7 +287,9 @@ export function BatchPanel({
                             )}
                           </span>
                           <span className="truncate font-semibold text-zinc-200">
-                            {row.item.config.primaryText}
+                            {row.sectionCount > 1
+                              ? (row.item.config.sectionTexts ?? []).join(' | ')
+                              : row.item.config.primaryText}
                           </span>
                           {row.item.config.showStandardCode && row.item.config.secondaryText && (
                             <span className="truncate text-zinc-500">
@@ -583,7 +585,14 @@ export function BatchPanel({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-semibold text-zinc-100">
-                        {item.config.primaryText || '(Untitled)'}
+                        {(item.config.sections ?? 1) > 1
+                          ? (item.config.sectionTexts ?? [])
+                              .slice(0, item.config.sections)
+                              .filter(Boolean)
+                              .join(' | ') ||
+                            item.config.primaryText ||
+                            '(Untitled)'
+                          : item.config.primaryText || '(Untitled)'}
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
                         <span className="font-mono">{item.config.binPreset}</span>

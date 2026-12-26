@@ -292,7 +292,7 @@ export function previewBulkLabels(
         cfg.sections = clamped.length as 2 | 3 | 4;
         cfg.sectionTexts = clamped;
         cfg.showDividers = true;
-        cfg.primaryText = clamped.join(' | ');
+        cfg.primaryText = clamped[0];
         cfg.secondaryText = '';
         cfg.showStandardCode = false;
         cfg.iconId = 'none';

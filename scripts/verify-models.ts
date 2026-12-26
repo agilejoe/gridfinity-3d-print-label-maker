@@ -245,9 +245,10 @@ async function main() {
     { ...DEFAULT_CONFIG, sections: 2 }
   );
   assert(
-    'Pipe split parses 2 sections (M3x8 | M3x12) with dividers on',
+    'Pipe split parses 2 sections (M3x8 | M3x12) with dividers on and clean primaryText',
     splitRows[0].sectionCount === 2 &&
       splitRows[0].item.config.sections === 2 &&
+      splitRows[0].item.config.primaryText === 'M3x8' &&
       splitRows[0].item.config.sectionTexts?.[0] === 'M3x8' &&
       splitRows[0].item.config.sectionTexts?.[1] === 'M3x12' &&
       splitRows[0].item.config.showDividers === true &&
